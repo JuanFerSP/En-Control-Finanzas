@@ -766,6 +766,32 @@
     .mt-2 { margin-top: 12px; }
     .mb-1 { margin-bottom: 6px; }
     .mb-2 { margin-bottom: 12px; }
+    .notice-toast {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      max-width: 492px;
+      margin: 0 auto;
+      background: rgba(16, 26, 20, 0.96);
+      border: 1px solid rgba(46, 230, 107, 0.45);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.4;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 260;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .notice-toast.open {
+      display: flex;
+    }
   </style>
 </head>
 <body>
@@ -811,6 +837,11 @@
       </div>
       <div class="modal-body" id="modal-body"></div>
     </div>
+  </div>
+
+  <div class="notice-toast" id="notice-toast" role="status" aria-live="polite">
+    <div id="notice-toast-text"></div>
+    <button type="button" class="btn sm" onclick="hideNoticeToast()">OK</button>
   </div>
 
 <script>
@@ -985,7 +1016,8 @@
         fechaProposito: '',
         horaCierreNoche: '21:00',
         horaPagosSabado: '10:00',
-        inicioUsoFecha: localTodayISO()
+        inicioUsoFecha: localTodayISO(),
+        migracionPagoAuto: true
       },
       saldos: {
         nominaManual: null,
@@ -1011,12 +1043,242 @@
     };
   }
 
+  function rollCardToNextPeriod(card) {
+    if (!card) return null;
+    const prevCorte = card.fechaCorte || '';
+    const prevLimite = card.fechaLimite || '';
+    card.historial = Array.isArray(card.historial) ? card.historial : [];
+    const entry = {
+      periodoInicio: card.periodoInicio || '',
+      periodoFin: card.periodoFin || '',
+      fechaCorte: prevCorte,
+      fechaLimite: prevLimite,
+      pagoNoIntereses: card.pagoNoIntereses ?? null,
+      pagoMinimo: card.pagoMinimo ?? null,
+      importe: card.pagoNoIntereses ?? null,
+      pagado: Boolean(card.pagado),
+      fechaPago: card.fechaPago || null,
+      medioPago: card.medioPago || null,
+      observaciones: card.observaciones || ''
+    };
+    if (card.ultimoPagoMovId) entry.movId = card.ultimoPagoMovId;
+    if (card.ultimoPagoMonto !== null && card.ultimoPagoMonto !== undefined) {
+      entry.monto = Number(card.ultimoPagoMonto);
+    }
+    card.historial.push(entry);
+
+    card.periodoInicio = card.periodoInicio ? addMonthsISO(card.periodoInicio, 1) : '';
+    card.periodoFin = card.periodoFin ? addMonthsISO(card.periodoFin, 1) : '';
+    card.fechaCorte = card.fechaCorte ? addMonthsISO(card.fechaCorte, 1) : '';
+    card.fechaLimite = card.fechaLimite ? addMonthsISO(card.fechaLimite, 1) : '';
+
+    const post = Number(card.comprasSiguienteCorte || 0);
+    card.pagoNoIntereses = null;
+    card.pagoMinimo = null;
+    card.comprasCicloActual = post;
+    card.comprasSiguienteCorte = 0;
+    card.pagado = false;
+    card.fechaPago = null;
+    card.medioPago = null;
+    card.ultimoPagoMovId = null;
+    card.ultimoPagoMonto = null;
+
+    return {
+      prevCorte,
+      prevLimite,
+      nextCorte: card.fechaCorte || '',
+      nextLimite: card.fechaLimite || ''
+    };
+  }
+
+  function rollServiceToNextPeriod(srv) {
+    if (!srv) return null;
+    const prevCorte = srv.fechaCorte || '';
+    const prevLimite = srv.fechaLimite || '';
+    srv.historial = Array.isArray(srv.historial) ? srv.historial : [];
+    const entry = {
+      periodoInicio: srv.periodoInicio || '',
+      periodoFin: srv.periodoFin || '',
+      fechaCorte: prevCorte,
+      fechaLimite: prevLimite,
+      importe: srv.importe ?? null,
+      pagado: Boolean(srv.pagado),
+      fechaPago: srv.fechaPago || null,
+      medioPago: srv.medioPago || null,
+      observaciones: srv.observaciones || ''
+    };
+    if (srv.ultimoPagoMovId) entry.movId = srv.ultimoPagoMovId;
+    if (srv.ultimoPagoMonto !== null && srv.ultimoPagoMonto !== undefined) {
+      entry.monto = Number(srv.ultimoPagoMonto);
+    }
+    srv.historial.push(entry);
+
+    srv.periodoInicio = srv.periodoInicio ? addMonthsISO(srv.periodoInicio, 1) : '';
+    srv.periodoFin = srv.periodoFin ? addMonthsISO(srv.periodoFin, 1) : '';
+    srv.fechaCorte = srv.fechaCorte ? addMonthsISO(srv.fechaCorte, 1) : '';
+    srv.fechaLimite = srv.fechaLimite ? addMonthsISO(srv.fechaLimite, 1) : '';
+    srv.importe = null;
+    srv.pagado = false;
+    srv.fechaPago = null;
+    srv.medioPago = null;
+    srv.ultimoPagoMovId = null;
+    srv.ultimoPagoMonto = null;
+
+    return {
+      prevCorte,
+      prevLimite,
+      nextCorte: srv.fechaCorte || '',
+      nextLimite: srv.fechaLimite || ''
+    };
+  }
+
+  function rollWeeklyToNextPeriod(sem) {
+    if (!sem) return null;
+    const prevCorte = sem.fechaCorte || '';
+    const prevLimite = sem.fechaLimite || '';
+    sem.historial = Array.isArray(sem.historial) ? sem.historial : [];
+    const entry = {
+      periodoInicio: sem.periodoInicio || '',
+      periodoFin: sem.periodoFin || '',
+      fechaCorte: prevCorte,
+      fechaLimite: prevLimite,
+      importe: sem.importePeriodo ?? sem.importeBase ?? null,
+      pagado: Boolean(sem.pagado),
+      fechaPago: sem.fechaPago || null,
+      medioPago: sem.medioPago || null,
+      observaciones: sem.observaciones || ''
+    };
+    if (sem.ultimoPagoMovId) entry.movId = sem.ultimoPagoMovId;
+    if (sem.ultimoPagoMonto !== null && sem.ultimoPagoMonto !== undefined) {
+      entry.monto = Number(sem.ultimoPagoMonto);
+    }
+    sem.historial.push(entry);
+
+    sem.periodoInicio = sem.periodoInicio ? addDaysISO(sem.periodoInicio, 7) : '';
+    sem.periodoFin = sem.periodoFin ? addDaysISO(sem.periodoFin, 7) : '';
+    sem.fechaCorte = sem.fechaCorte ? addDaysISO(sem.fechaCorte, 7) : '';
+    sem.fechaLimite = sem.fechaLimite ? addDaysISO(sem.fechaLimite, 7) : '';
+    sem.importePeriodo = sem.importeBase;
+    sem.pagado = false;
+    sem.fechaPago = null;
+    sem.medioPago = null;
+    sem.ultimoPagoMovId = null;
+    sem.ultimoPagoMonto = null;
+
+    return {
+      prevCorte,
+      prevLimite,
+      nextCorte: sem.fechaCorte || '',
+      nextLimite: sem.fechaLimite || ''
+    };
+  }
+
+  function markObligationPaidInState(st, kind, id, { monto, fecha, medioPago }) {
+    const arr = kind === 'tarjeta' ? st.tarjetas : (kind === 'servicio' ? st.servicios : st.semanales);
+    const item = arr.find(x => x.id === id);
+    if (!item) return null;
+
+    const amt = round2(Number(monto || 0));
+    item.pagado = true;
+    item.fechaPago = fecha;
+    item.medioPago = medioPago;
+    item.ultimoPagoMonto = amt;
+
+    // Si es tarjeta, reducir también el saldoActual de la tarjeta por el pago realizado
+    if (kind === 'tarjeta' && item.saldoActual !== null && item.saldoActual !== undefined) {
+      item.saldoActual = round2(Math.max(0, Number(item.saldoActual) - amt));
+    }
+
+    if (amt > 0) {
+      const movId = uid('mov');
+      item.ultimoPagoMovId = movId;
+      st.movimientos.push({
+        id: movId,
+        fecha,
+        createdAt: new Date().toISOString(),
+        tipo: 'pago_obligacion',
+        descripcion: `Pago ${kind}: ${item.nombre}`,
+        monto: amt,
+        medioPago,
+        obligacionTipo: kind,
+        obligacionId: id
+      });
+    }
+
+    // Archivar el periodo actual y abrir únicamente el siguiente periodo (+1 mes / +7 días)
+    if (kind === 'tarjeta') return rollCardToNextPeriod(item);
+    if (kind === 'servicio') return rollServiceToNextPeriod(item);
+    return rollWeeklyToNextPeriod(item);
+  }
+
+  function undoLastCardPaymentCore(st, cardId) {
+    if (!st || !Array.isArray(st.tarjetas)) return false;
+    const card = st.tarjetas.find(x => x.id === cardId);
+    if (!card || !Array.isArray(card.historial) || card.historial.length === 0) return false;
+    const last = card.historial[card.historial.length - 1];
+    if (!last || last.pagado !== true) return false;
+
+    card.historial.pop();
+
+    let restoreMonto = 0;
+    if (last.monto !== undefined && last.monto !== null) {
+      restoreMonto = Number(last.monto);
+    } else if (last.movId && Array.isArray(st.movimientos)) {
+      const foundMov = st.movimientos.find(m => m.id === last.movId);
+      if (foundMov) restoreMonto = Number(foundMov.monto || 0);
+    }
+
+    if (last.movId && Array.isArray(st.movimientos)) {
+      st.movimientos = st.movimientos.filter(m => m.id !== last.movId);
+    }
+
+    if (card.saldoActual !== null && card.saldoActual !== undefined && restoreMonto > 0) {
+      card.saldoActual = round2(Number(card.saldoActual) + restoreMonto);
+    }
+
+    card.periodoInicio = last.periodoInicio || '';
+    card.periodoFin = last.periodoFin || '';
+    card.fechaCorte = last.fechaCorte || '';
+    card.fechaLimite = last.fechaLimite || '';
+    card.pagoNoIntereses = last.pagoNoIntereses ?? null;
+    card.pagoMinimo = last.pagoMinimo ?? null;
+    if (last.observaciones !== undefined) {
+      card.observaciones = last.observaciones;
+    }
+    card.pagado = false;
+    card.fechaPago = null;
+    card.medioPago = null;
+    card.ultimoPagoMovId = null;
+    card.ultimoPagoMonto = null;
+    return true;
+  }
+
+  function formatRolloverDate(iso) {
+    return iso ? formatDateMX(iso) : 'sin fecha';
+  }
+
+  function buildRolloverNotice(kind, info) {
+    if (!info) return '';
+    if (kind === 'semanal') {
+      return `Pagado: sábado ${formatRolloverDate(info.prevLimite)}. Abrí el siguiente sábado: ${formatRolloverDate(info.nextLimite)}.`;
+    }
+    if (kind === 'servicio') {
+      return `Pagado: periodo con corte ${formatRolloverDate(info.prevCorte)} y límite ${formatRolloverDate(info.prevLimite)}. Abrí el siguiente: corte ${formatRolloverDate(info.nextCorte)}, límite ${formatRolloverDate(info.nextLimite)}. Captura el importe cuando llegue tu recibo.`;
+    }
+    return `Pagado: periodo con corte ${formatRolloverDate(info.prevCorte)} y límite ${formatRolloverDate(info.prevLimite)}. Abrí el siguiente: corte ${formatRolloverDate(info.nextCorte)}, límite ${formatRolloverDate(info.nextLimite)}. Captura el importe cuando llegue tu estado de cuenta.`;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return createEmptyState();
       const parsed = JSON.parse(raw);
-      return normalizeState(parsed);
+      const hadMigrationFlag = Boolean(parsed && parsed.config && parsed.config.migracionPagoAuto === true);
+      const normalized = normalizeState(parsed);
+      if (!hadMigrationFlag) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch (e) {}
+      }
+      return normalized;
     } catch (e) {
       return createEmptyState();
     }
@@ -1025,12 +1287,18 @@
   function normalizeState(raw) {
     const base = createEmptyState();
     if (!raw || typeof raw !== 'object') return base;
-    return {
+    const rawCfg = (raw.config && typeof raw.config === 'object') ? raw.config : {};
+    const alreadyMigrated = rawCfg.migracionPagoAuto === true;
+    const normalized = {
       version: STATE_VERSION,
-      config: Object.assign({}, base.config, raw.config || {}),
+      config: Object.assign({}, base.config, rawCfg, { migracionPagoAuto: alreadyMigrated }),
       saldos: Object.assign({}, base.saldos, raw.saldos || {}),
       ingresos: Array.isArray(raw.ingresos) ? raw.ingresos : [],
-      tarjetas: Array.isArray(raw.tarjetas) ? raw.tarjetas : [],
+      tarjetas: Array.isArray(raw.tarjetas)
+        ? raw.tarjetas.map(t => (t && typeof t === 'object')
+            ? { ...t, historial: Array.isArray(t.historial) ? [...t.historial] : [] }
+            : t)
+        : [],
       msi: Array.isArray(raw.msi) ? raw.msi : [],
       servicios: Array.isArray(raw.servicios) ? raw.servicios : [],
       semanales: Array.isArray(raw.semanales) ? raw.semanales : [],
@@ -1040,6 +1308,17 @@
       importedUuids: Array.isArray(raw.importedUuids) ? raw.importedUuids : [],
       ultimaAperturaFecha: raw.ultimaAperturaFecha || null
     };
+
+    if (normalized.config.migracionPagoAuto !== true) {
+      for (const card of normalized.tarjetas) {
+        if (card && card.pagado === true) {
+          rollCardToNextPeriod(card);
+        }
+      }
+      normalized.config.migracionPagoAuto = true;
+    }
+
+    return normalized;
   }
 
   function saveState() {
@@ -2347,8 +2626,13 @@
 
   /**
    * Asesor "¿Con qué pago?" (100% local).
-   * Evalúa Regla 1 (gasto libre hoy), Regla 2 (mejor tarjeta por crédito disponible y corte más reciente),
-   * Regla 4 (compra > 3 días de gasto libre y opción MSI) y Regla 5 (aviso claro si ninguna opción es segura).
+   * Regla 1: gasto libre del día (anillo verde).
+   * Regla 2: mejor tarjeta (crédito disponible suficiente y fecha de corte más reciente).
+   * Regla 4: compra alta (> 3 días de gasto libre) y opción MSI.
+   * Regla 5: aviso claro si ninguna opción es segura.
+   * Regla 6: en tarjeta normal, verifica que el pago total del estado de cuenta (con la compra) quepa
+   *          en el flujo confirmado libre hasta la fecha de pago (sin depósitos no confirmados ni dinero apartado);
+   *          en MSI, revisa cada mensualidad contra las obligaciones futuras mes a mes.
    */
   function evaluatePaymentAdvisor(st, { importe, concepto = '', ofreceMsi = false, meses = 6 }, todayISO = localTodayISO()) {
     const amt = round2(Number(importe) || 0);
@@ -2371,7 +2655,6 @@
       let medioCode = 'nomina';
       if (efeOk && !nomOk) { medioSugerido = 'Efectivo en mano'; medioCode = 'efectivo'; }
       else if (nomOk && !efeOk) { medioSugerido = 'Débito (Nómina)'; medioCode = 'nomina'; }
-      else if (efeOk && nomOk) { medioSugerido = 'Débito (Nómina) o Efectivo'; medioCode = 'nomina'; }
 
       return {
         status: 'debito_efectivo',
@@ -2386,22 +2669,44 @@
       };
     }
 
-    // Flujo libre mensual futuro estimado (para evaluar 1 exhibición o mensualidad MSI)
-    let margenMensualLibre = null;
-    if (dt.excedenteQuincenalEstimado !== null) {
-      const baseMensualDeudaActual = (st.tarjetas || []).reduce((acc, t) => {
-        const sal = Number(toNumOrNull(t.saldoActual) ?? 0);
-        const msi = getCardMsiSummary(st, t.id).totalMensual;
-        if (sal <= 0 && msi <= 0) return acc;
-        return acc + Math.max(Number(t.pagoMinimo || 0), msi);
-      }, 0);
+    // Regla 6 (MSI): Evaluar cada mensualidad 1..N contra obligaciones futuras mes a mes
+    const evalMsiFutureMonths = (nMeses) => {
+      if (dt.excedenteQuincenalEstimado === null) return { ok: null, minMargen: null, peorMes: null };
       const colchonMensual = st.config.colchonModo === 'porcentaje'
         ? round2((dt.excedenteQuincenalEstimado * 2) * (Number(st.config.colchonValor || 0) / 100))
         : 0;
-      margenMensualLibre = round2(Math.max(0, dt.excedenteQuincenalEstimado * 2 - baseMensualDeudaActual - colchonMensual));
-    }
+      let minMargen = Infinity;
+      let peorMes = 1;
+      for (let m = 1; m <= nMeses; m++) {
+        let msiMesM = 0;
+        const msiPorTarjeta = {};
+        for (const ms of (st.msi || [])) {
+          if (Number(ms.mesesRestantes || 0) >= m) {
+            const mens = Number(ms.mensualidad || 0);
+            msiMesM += mens;
+            msiPorTarjeta[ms.tarjetaId] = (msiPorTarjeta[ms.tarjetaId] || 0) + mens;
+          }
+        }
+        let minimosExtra = 0;
+        for (const t of (st.tarjetas || [])) {
+          if ((toNumOrNull(t.saldoActual) ?? 0) <= 0) continue;
+          const cardMsi = msiPorTarjeta[t.id] || 0;
+          minimosExtra += Math.max(0, Number(t.pagoMinimo || 0) - cardMsi);
+        }
+        let margenM = round2(dt.excedenteQuincenalEstimado * 2 - colchonMensual - msiMesM - minimosExtra);
+        if (m === 1 && plan.outcomeActual.deficit > 0) {
+          margenM = round2(margenM - plan.outcomeActual.deficit);
+        }
+        if (margenM < minMargen) {
+          minMargen = margenM;
+          peorMes = m;
+        }
+      }
+      return { ok: true, minMargen: round2(minMargen), peorMes };
+    };
 
-    // Regla 2: Evaluar tarjetas con crédito disponible suficiente y fecha de corte más reciente
+    // Regla 2 + Regla 6: Evaluar tarjetas con crédito disponible, corte más reciente y verificación de flujo confirmado
+    const allPendingObs = collectPendingObligations(st, todayISO);
     const sinLimite = [];
     const sinCupo = [];
     const elegibles = [];
@@ -2445,6 +2750,42 @@
         }
       }
 
+      // Regla 6 (tarjeta normal): pago total del estado de cuenta con esta compra vs flujo confirmado libre hasta fechaPagoCargo
+      const msiCard = getCardMsiSummary(st, t.id).totalMensual;
+      const pniActual = toNumOrNull(t.pagoNoIntereses);
+      const baseCicloCargo = esCorteActual
+        ? (pniActual !== null ? pniActual : (Number(t.comprasCicloActual || 0) + msiCard))
+        : (Number(t.comprasSiguienteCorte || 0) + msiCard);
+      const pagoEstadoCuentaConCompra = round2(baseCicloCargo + amt);
+
+      let flujoConfirmadoLibreHastaPago = null;
+      let otrasObligacionesHastaPago = 0;
+      let esencialesHastaPago = 0;
+
+      if (hasNomina && fechaPagoCargo) {
+        const diasHastaPago = Math.max(1, diffDaysISO(todayISO, fechaPagoCargo));
+        for (const ob of allPendingObs) {
+          if (ob.kind === 'tarjeta' && ob.id === t.id && esCorteActual) continue;
+          if (!ob.fechaLimite || ob.fechaLimite <= fechaPagoCargo) {
+            otrasObligacionesHastaPago = round2(otrasObligacionesHastaPago + ob.importe);
+          }
+        }
+        esencialesHastaPago = st.config.esencialesModo === 'sobre'
+          ? round2(Number(st.config.esencialesSobre || 0) * Math.max(1, Math.ceil(diasHastaPago / 15)))
+          : round2(Number(st.config.esencialesDiario || 0) * diasHastaPago);
+
+        // SOLO dinero líquido confirmado (sin depósitos previstos no confirmados ni dinero ya apartado)
+        flujoConfirmadoLibreHastaPago = round2(
+          (plan.balances.totalLiquido ?? 0) - otrasObligacionesHastaPago - esencialesHastaPago - plan.colchonApartado
+        );
+      }
+
+      const cabePagoTotalConfirmado =
+        hasNomina &&
+        Boolean(fechaPagoCargo) &&
+        flujoConfirmadoLibreHastaPago !== null &&
+        flujoConfirmadoLibreHastaPago >= pagoEstadoCuentaConCompra;
+
       elegibles.push({
         tarjeta: t,
         disponible,
@@ -2453,11 +2794,16 @@
         corteCargo,
         fechaPagoCargo,
         diasDesdeCorte,
-        esCorteActual
+        esCorteActual,
+        pagoEstadoCuentaConCompra,
+        flujoConfirmadoLibreHastaPago,
+        otrasObligacionesHastaPago,
+        esencialesHastaPago,
+        cabePagoTotalConfirmado
       });
     }
 
-    // Ordenar elegibles: fecha de corte más reciente primero (menor diasDesdeCorte / mayor ultimoCorte)
+    // Ordenar elegibles: fecha de corte más reciente primero
     elegibles.sort((a, b) => {
       if (a.ultimoCorte && b.ultimoCorte && a.ultimoCorte !== b.ultimoCorte) {
         return b.ultimoCorte.localeCompare(a.ultimoCorte);
@@ -2466,6 +2812,9 @@
       if (!a.ultimoCorte && b.ultimoCorte) return 1;
       return b.disponible - a.disponible;
     });
+
+    const msiPreview = evalMsiFutureMonths(Math.max(2, Number(meses) || 6));
+    const margenMensualLibre = msiPreview.minMargen;
 
     // Regla 5: Si ninguna tarjeta tiene cupo disponible suficiente
     if (elegibles.length === 0) {
@@ -2487,110 +2836,108 @@
       };
     }
 
-    const best = elegibles[0];
-    const corteTxt = best.corteCargo
-      ? `${best.esCorteActual ? 'Corte actual' : 'Siguiente corte'}: ${formatDateMX(best.corteCargo)}`
-      : 'Sin fecha de corte capturada';
-    const pagoTxt = best.fechaPagoCargo
-      ? formatDateMX(best.fechaPagoCargo)
-      : 'Sin fecha límite capturada';
+    const formatBestMeta = (cand) => ({
+      corteTxt: cand.corteCargo
+        ? `${cand.esCorteActual ? 'Corte actual' : 'Siguiente corte'}: ${formatDateMX(cand.corteCargo)}`
+        : 'Sin fecha de corte capturada',
+      pagoTxt: cand.fechaPagoCargo
+        ? formatDateMX(cand.fechaPagoCargo)
+        : 'Sin fecha límite capturada'
+    });
 
-    // Regla 4: Compra alta (> 3 días de gasto libre) + evaluación MSI
+    // Regla 4 + Regla 6 (MSI): revisar cada mensualidad contra obligaciones futuras
     if (esCompraAlta && ofreceMsi) {
+      const bestMsi = elegibles[0];
+      const meta = formatBestMeta(bestMsi);
       const nMeses = Math.max(2, Number(meses) || 6);
       const mensualidad = round2(amt / nMeses);
-      if (margenMensualLibre === null) {
+      const msiCheck = evalMsiFutureMonths(nMeses);
+
+      if (!msiCheck.ok || msiCheck.minMargen === null) {
         return {
           status: 'no_segura',
           seguro: false,
           titulo: 'Faltan datos para confirmar MSI',
-          best,
-          corteTxt,
-          pagoTxt,
+          best: bestMsi,
+          ...meta,
           esCompraAlta,
           msi: { meses: nMeses, mensualidad, cabe: null },
-          margenMensualLibre,
-          explicacion: `A ${nMeses} MSI pagarías ${formatMXN(mensualidad)}/mes con ${best.tarjeta.nombre}, pero falta capturar el monto de tus quincenas para saber si esa mensualidad cabe en tu flujo futuro.`
+          margenMensualLibre: null,
+          explicacion: `A ${nMeses} MSI pagarías ${formatMXN(mensualidad)}/mes con ${bestMsi.tarjeta.nombre}, pero falta capturar el monto de tus quincenas para revisar cada mensualidad contra tus obligaciones futuras.`
         };
       }
-      if (mensualidad > margenMensualLibre) {
+      if (mensualidad > msiCheck.minMargen) {
         return {
           status: 'no_segura',
           seguro: false,
           titulo: 'Ninguna opción es segura',
-          best,
-          corteTxt,
-          pagoTxt,
+          best: bestMsi,
+          ...meta,
           esCompraAlta,
-          msi: { meses: nMeses, mensualidad, cabe: false, margenDespues: round2(margenMensualLibre - mensualidad) },
-          margenMensualLibre,
-          explicacion: `A ${nMeses} MSI la mensualidad (${formatMXN(mensualidad)}/mes) supera tu margen libre mensual futuro (${formatMXN(margenMensualLibre)}/mes); mejor posponer la compra.`
+          msi: { meses: nMeses, mensualidad, cabe: false, peorMes: msiCheck.peorMes, margenDespues: round2(msiCheck.minMargen - mensualidad) },
+          margenMensualLibre: msiCheck.minMargen,
+          explicacion: `A ${nMeses} MSI la mensualidad (${formatMXN(mensualidad)}/mes) no cabe en el mes ${msiCheck.peorMes}, donde tus obligaciones futuras solo dejan ${formatMXN(Math.max(0, msiCheck.minMargen))} libres.`
         };
       }
-      const margenDespues = round2(margenMensualLibre - mensualidad);
+      const margenDespues = round2(msiCheck.minMargen - mensualidad);
       return {
         status: 'tarjeta_msi',
         seguro: true,
-        titulo: `Usa ${best.tarjeta.nombre} a ${nMeses} MSI`,
-        best,
-        corteTxt,
-        pagoTxt,
+        titulo: `Usa ${bestMsi.tarjeta.nombre} a ${nMeses} MSI`,
+        best: bestMsi,
+        ...meta,
         esCompraAlta,
         msi: {
           meses: nMeses,
           mensualidad,
           cabe: true,
-          justo: mensualidad > margenMensualLibre * 0.7,
+          peorMes: msiCheck.peorMes,
+          justo: mensualidad > msiCheck.minMargen * 0.7,
           margenDespues
         },
-        margenMensualLibre,
-        explicacion: `Es la tarjeta con crédito disponible (${formatMXN(best.disponible)}) y corte más reciente${best.ultimoCorte ? ` (${formatDateShortMX(best.ultimoCorte)})` : ''}, y la mensualidad de ${formatMXN(mensualidad)}/mes sí cabe en tu flujo libre futuro (te deja ~${formatMXN(margenDespues)}/mes).`
+        margenMensualLibre: msiCheck.minMargen,
+        explicacion: `Es la tarjeta con crédito disponible (${formatMXN(bestMsi.disponible)}) y corte más reciente${bestMsi.ultimoCorte ? ` (${formatDateShortMX(bestMsi.ultimoCorte)})` : ''}, y cada mensualidad de ${formatMXN(mensualidad)}/mes cabe frente a tus obligaciones futuras (en el mes más apretado te deja ~${formatMXN(margenDespues)} libres).`
       };
     }
 
-    // Evaluación en 1 sola exhibición: verificar que sea segura
-    if (!hasNomina || plan.outcomeActual.deficit > 0) {
+    // Regla 6 (Tarjeta de crédito normal, 1 pago): elegir tarjeta con corte más reciente cuyo estado de cuenta completo quepa en flujo confirmado libre
+    const elegiblesSeguros = elegibles.filter(c => c.cabePagoTotalConfirmado);
+    if (elegiblesSeguros.length === 0) {
+      const ref = elegibles[0];
+      const meta = formatBestMeta(ref);
+      let razon = '';
+      if (!hasNomina) {
+        razon = 'Captura primero tu saldo de nómina para verificar si el pago total del estado de cuenta cabe en tu dinero confirmado.';
+      } else if (!ref.fechaPagoCargo) {
+        razon = `Falta la fecha de pago en ${ref.tarjeta.nombre} para verificar tu flujo hasta ese vencimiento.`;
+      } else {
+        razon = `No te recomiendo usar tarjeta normal: el estado de cuenta de ${ref.tarjeta.nombre} subiría a ${formatMXN(ref.pagoEstadoCuentaConCompra)} (para el ${meta.pagoTxt}) y rebasa tu disponible confirmado libre (${formatMXN(Math.max(0, ref.flujoConfirmadoLibreHastaPago))}, sin contar depósitos no confirmados ni dinero ya apartado para otros pagos, esenciales y colchón).`;
+      }
       return {
         status: 'no_segura',
         seguro: false,
-        titulo: 'Ninguna opción es segura ahora',
-        best,
-        corteTxt,
-        pagoTxt,
+        titulo: 'Ninguna opción es segura en 1 pago',
+        best: ref,
+        ...meta,
         esCompraAlta,
+        sugerirProbarMsi: esCompraAlta,
         margenMensualLibre,
-        explicacion: !hasNomina
-          ? 'Captura primero tu saldo de nómina para verificar si podrás cubrir el pago sin generar intereses.'
-          : `Actualmente tienes un déficit de ${formatMXN(plan.outcomeActual.deficit)} en tu horizonte; agregar un cargo a crédito pondría en riesgo tu pago para no generar intereses.`
+        explicacion: razon
       };
     }
 
-    if (esCompraAlta && margenMensualLibre !== null && amt > margenMensualLibre && amt > (plan.balances.totalLiquido ?? 0)) {
-      return {
-        status: 'no_segura',
-        seguro: false,
-        titulo: 'No es segura en una sola exhibición',
-        best,
-        corteTxt,
-        pagoTxt,
-        esCompraAlta,
-        sugerirProbarMsi: true,
-        margenMensualLibre,
-        explicacion: `El monto (${formatMXN(amt)}) supera más de 3 días de tu gasto libre y rebasa tu flujo libre mensual futuro (${formatMXN(margenMensualLibre)}/mes). Si el comercio ofrece MSI, evalúa esa opción arriba; si no, no es segura.`
-      };
-    }
-
+    const bestSeguro = elegiblesSeguros[0];
+    const meta = formatBestMeta(bestSeguro);
     return {
       status: 'tarjeta_credito',
       seguro: true,
-      titulo: `Usa ${best.tarjeta.nombre}`,
-      best,
-      corteTxt,
-      pagoTxt,
+      titulo: `Usa ${bestSeguro.tarjeta.nombre}`,
+      best: bestSeguro,
+      ...meta,
       esCompraAlta,
       sugerirProbarMsi: esCompraAlta,
       margenMensualLibre,
-      explicacion: `No cabe en tu gasto libre de hoy (${formatMXN(gastoLibre)}), y ${best.tarjeta.nombre} tiene crédito disponible (${formatMXN(best.disponible)}) con la fecha de corte más reciente${best.ultimoCorte ? ` (${formatDateShortMX(best.ultimoCorte)})` : ''} para darte más días antes de pagarla.`
+      explicacion: `No cabe en tu gasto libre de hoy (${formatMXN(gastoLibre)}), y ${bestSeguro.tarjeta.nombre} tiene cupo (${formatMXN(bestSeguro.disponible)}), el corte más reciente${bestSeguro.ultimoCorte ? ` (${formatDateShortMX(bestSeguro.ultimoCorte)})` : ''}, y su estado de cuenta total con esta compra (${formatMXN(bestSeguro.pagoEstadoCuentaConCompra)}) sí cabe en tu flujo confirmado libre (${formatMXN(bestSeguro.flujoConfirmadoLibreHastaPago)}).`
     };
   }
 
@@ -3111,14 +3458,19 @@
         </div>
       </div>
 
-      ${state.tarjetas.length > 4 ? `
+      ${(state.tarjetas.length > 4 || cardSearchQuery.trim().length > 0) ? `
         <div class="field">
           <input type="search" placeholder="Buscar tarjeta por nombre..." value="${esc(cardSearchQuery)}" oninput="onCardSearch(this.value)">
         </div>
       ` : ''}
 
       ${filtered.length === 0
-        ? '<div class="card small text-muted">No tienes tarjetas registradas. Toca "Agregar tarjeta" para capturar los datos de tu estado de cuenta.</div>'
+        ? (state.tarjetas.length > 0 && cardSearchQuery.trim()
+            ? `<div class="card small text-muted">
+                 <div>Ninguna tarjeta coincide con la búsqueda</div>
+                 <button type="button" class="btn sm mt-2" onclick="onCardSearch('')">Limpiar búsqueda</button>
+               </div>`
+            : '<div class="card small text-muted">No tienes tarjetas registradas. Toca "Agregar tarjeta" para capturar los datos de tu estado de cuenta.</div>')
         : (() => {
             const frontCard = filtered.find(c => c.id === walletFrontCardId) || filtered[0];
             const backCards = filtered.filter(c => c.id !== frontCard.id);
@@ -3282,6 +3634,15 @@
     const deudaVal = toNumOrNull(t.saldoActual);
     const grad = getCardGradient(t, idx);
     const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
+    const hist = Array.isArray(t.historial) ? t.historial : [];
+    const lastPaidEntry = (hist.length > 0 && hist[hist.length - 1] && hist[hist.length - 1].pagado === true)
+      ? hist[hist.length - 1]
+      : null;
+    const lastPaidMonto = lastPaidEntry
+      ? ((lastPaidEntry.monto !== undefined && lastPaidEntry.monto !== null)
+          ? lastPaidEntry.monto
+          : (lastPaidEntry.pagoNoIntereses ?? 0))
+      : null;
 
     openModal(t.nombre || 'Detalle de tarjeta', `
       <div class="cc-card" style="background:${grad.css}; min-height:132px; margin-bottom:14px; cursor:default;">
@@ -3307,6 +3668,13 @@
           <div class="kv-row"><span class="k">Pagado:</span><strong>${t.pagado ? 'Sí' : 'No'}</strong></div>
           <div class="kv-row"><span class="k">Observaciones:</span><span>${t.observaciones ? esc(t.observaciones) : (pniVal === 0 ? 'No hay deuda' : '—')}</span></div>
         </div>
+
+        ${lastPaidEntry ? `
+          <div class="alert-box green small mt-2">
+            <div>Último pago: ${lastPaidEntry.fechaPago ? formatDateMX(lastPaidEntry.fechaPago) : 'Sin fecha'}, periodo ${lastPaidEntry.fechaLimite ? formatDateMX(lastPaidEntry.fechaLimite) : 'Sin fecha'}, <span class="nums">${formatMXN(lastPaidMonto)}</span></div>
+            <button type="button" class="btn sm mt-1" onclick="undoLastCardPayment('${t.id}')">Deshacer último pago</button>
+          </div>
+        ` : ''}
 
         <details class="mt-2">
           <summary>Más datos (mínimo, tasa, límite, MSI, historial) ▾</summary>
@@ -3690,10 +4058,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 9 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 10 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v12 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v14 (100% local)</div>
     `;
   }
 
@@ -3709,6 +4077,31 @@
   window.closeModal = function() {
     document.getElementById('modal-backdrop').classList.remove('open');
   };
+
+  let noticeToastTimer = null;
+
+  window.hideNoticeToast = function() {
+    const el = document.getElementById('notice-toast');
+    if (el && el.classList) el.classList.remove('open');
+    if (noticeToastTimer) {
+      clearTimeout(noticeToastTimer);
+      noticeToastTimer = null;
+    }
+  };
+
+  function showNoticeToast(msg) {
+    if (!msg) return;
+    const el = document.getElementById('notice-toast');
+    const txt = document.getElementById('notice-toast-text');
+    if (!el || !txt) return;
+    txt.textContent = msg;
+    if (el.classList) el.classList.add('open');
+    if (noticeToastTimer) clearTimeout(noticeToastTimer);
+    noticeToastTimer = setTimeout(() => {
+      if (el.classList) el.classList.remove('open');
+      noticeToastTimer = null;
+    }, 8500);
+  }
 
   window.onBackdropClick = function(e) {
     if (e.target.id === 'modal-backdrop') closeModal();
@@ -4120,15 +4513,19 @@
     } else if (res.best) {
       detailsHtml = `
         <div class="kv-list small mt-2">
-          <div class="kv-row"><span class="k">Tarjeta sugerida:</span><strong>${esc(res.best.tarjeta.nombre)}</strong></div>
+          <div class="kv-row"><span class="k">Tarjeta evaluada:</span><strong>${esc(res.best.tarjeta.nombre)}</strong></div>
           <div class="kv-row"><span class="k">Crédito disponible:</span><span class="nums">${formatMXN(res.best.disponible)} → queda ${formatMXN(res.best.disponibleDespues)}</span></div>
           <div class="kv-row"><span class="k">Corte en que caería:</span><strong>${esc(res.corteTxt)}</strong></div>
           <div class="kv-row"><span class="k">Pagar sin intereses el:</span><strong>${esc(res.pagoTxt)}</strong></div>
+          ${!res.msi && res.best.pagoEstadoCuentaConCompra !== undefined ? `
+            <div class="kv-row"><span class="k">Estado de cuenta total con compra:</span><strong class="nums ${res.best.cabePagoTotalConfirmado ? 'text-green' : 'text-red'}">${formatMXN(res.best.pagoEstadoCuentaConCompra)}</strong></div>
+            <div class="kv-row"><span class="k">Flujo confirmado libre hasta esa fecha:</span><span class="nums">${res.best.flujoConfirmadoLibreHastaPago === null ? 'Por capturar' : formatMXN(res.best.flujoConfirmadoLibreHastaPago)}</span></div>
+          ` : ''}
           ${res.msi ? `
             <div class="kv-row"><span class="k">Pago mensual (${res.msi.meses} MSI):</span><strong class="nums ${res.msi.cabe === false ? 'text-red' : 'text-amber'}">${formatMXN(res.msi.mensualidad)}/mes</strong></div>
           ` : ''}
           ${res.margenMensualLibre !== null ? `
-            <div class="kv-row"><span class="k">Margen libre mensual futuro:</span><span class="nums">${formatMXN(res.margenMensualLibre)}/mes</span></div>
+            <div class="kv-row"><span class="k">Margen libre mensual${res.msi && res.msi.peorMes ? ` (mes ${res.msi.peorMes})` : ''}:</span><span class="nums">${formatMXN(res.margenMensualLibre)}/mes</span></div>
           ` : ''}
         </div>
       `;
@@ -4328,39 +4725,27 @@
     const monto = round2(Number(document.getElementById('paid-amt').value));
     const fecha = document.getElementById('paid-date').value;
     const medioPago = document.getElementById('paid-medio').value;
+    let rollInfo = null;
 
     mutate(s => {
-      const arr = kind === 'tarjeta' ? s.tarjetas : (kind === 'servicio' ? s.servicios : s.semanales);
-      const item = arr.find(x => x.id === id);
-      if (!item) return;
-
-      item.pagado = true;
-      item.fechaPago = fecha;
-      item.medioPago = medioPago;
-
-      // Si es tarjeta, reducir también el saldoActual de la tarjeta por el pago realizado
-      if (kind === 'tarjeta' && item.saldoActual !== null && item.saldoActual !== undefined) {
-        item.saldoActual = round2(Math.max(0, Number(item.saldoActual) - monto));
-      }
-
-      if (monto > 0) {
-        const movId = uid('mov');
-        item.ultimoPagoMovId = movId;
-        item.ultimoPagoMonto = monto;
-        s.movimientos.push({
-          id: movId,
-          fecha,
-          createdAt: new Date().toISOString(),
-          tipo: 'pago_obligacion',
-          descripcion: `Pago ${kind}: ${item.nombre}`,
-          monto,
-          medioPago,
-          obligacionTipo: kind,
-          obligacionId: id
-        });
-      }
+      rollInfo = markObligationPaidInState(s, kind, id, { monto, fecha, medioPago });
     });
     closeModal();
+    if (rollInfo) {
+      showNoticeToast(buildRolloverNotice(kind, rollInfo));
+    }
+  };
+
+  window.undoLastCardPayment = function(cardId) {
+    if (!confirm('¿Deshacer el último pago de esta tarjeta? Se restaurará el periodo anterior como pendiente, se borrará el movimiento de pago y se devolverá el monto a la deuda total.')) return;
+    let undone = false;
+    mutate(s => {
+      undone = undoLastCardPaymentCore(s, cardId);
+    });
+    closeModal();
+    if (undone) {
+      showNoticeToast('Último pago deshecho. El periodo regresó a pendiente.');
+    }
   };
 
   window.unmarkPaid = function(kind, id) {
@@ -4395,47 +4780,9 @@
       const list = kind === 'tarjeta' ? s.tarjetas : (kind === 'servicio' ? s.servicios : s.semanales);
       const obj = list.find(x => x.id === id);
       if (!obj) return;
-      obj.historial = obj.historial || [];
-      obj.historial.push({
-        periodoInicio: obj.periodoInicio || '',
-        periodoFin: obj.periodoFin || '',
-        fechaCorte: obj.fechaCorte || '',
-        fechaLimite: obj.fechaLimite || '',
-        pagoNoIntereses: obj.pagoNoIntereses ?? null,
-        pagoMinimo: obj.pagoMinimo ?? null,
-        importe: obj.importe ?? obj.importePeriodo ?? obj.importeBase ?? null,
-        pagado: Boolean(obj.pagado),
-        fechaPago: obj.fechaPago || null,
-        medioPago: obj.medioPago || null,
-        observaciones: obj.observaciones || ''
-      });
-
-      obj.pagado = false;
-      obj.fechaPago = null;
-      obj.ultimoPagoMovId = null;
-      obj.ultimoPagoMonto = null;
-
-      if (kind === 'semanal') {
-        obj.periodoInicio = obj.periodoInicio ? addDaysISO(obj.periodoInicio, 7) : '';
-        obj.periodoFin = obj.periodoFin ? addDaysISO(obj.periodoFin, 7) : '';
-        obj.fechaCorte = obj.fechaCorte ? addDaysISO(obj.fechaCorte, 7) : '';
-        obj.fechaLimite = obj.fechaLimite ? addDaysISO(obj.fechaLimite, 7) : '';
-        obj.importePeriodo = obj.importeBase;
-      } else {
-        obj.periodoInicio = obj.periodoInicio ? addMonthsISO(obj.periodoInicio, 1) : '';
-        obj.periodoFin = obj.periodoFin ? addMonthsISO(obj.periodoFin, 1) : '';
-        obj.fechaCorte = obj.fechaCorte ? addMonthsISO(obj.fechaCorte, 1) : '';
-        obj.fechaLimite = obj.fechaLimite ? addMonthsISO(obj.fechaLimite, 1) : '';
-        if (kind === 'tarjeta') {
-          const post = Number(obj.comprasSiguienteCorte || 0);
-          obj.pagoNoIntereses = null;
-          obj.pagoMinimo = null;
-          obj.comprasCicloActual = post;
-          obj.comprasSiguienteCorte = 0;
-        } else {
-          obj.importe = null;
-        }
-      }
+      if (kind === 'tarjeta') rollCardToNextPeriod(obj);
+      else if (kind === 'servicio') rollServiceToNextPeriod(obj);
+      else rollWeeklyToNextPeriod(obj);
     });
   };
 
@@ -4615,6 +4962,7 @@
     const isPaidNow = document.getElementById('ob-pagado').value === 'si';
     const deductEl = document.getElementById('ob-paid-medio');
     const deductMedio = deductEl ? deductEl.value : 'none';
+    let cardRollInfo = null;
 
     mutate(s => {
       if (kind === 'tarjeta') {
@@ -4643,31 +4991,48 @@
           observaciones: obsVal
         };
 
-        if (!prevPaid && isPaidNow && deductMedio !== 'none' && (pniVal ?? 0) > 0) {
-          const payAmt = round2(pniVal);
-          if (payload.saldoActual !== null) {
-            payload.saldoActual = round2(Math.max(0, payload.saldoActual - payAmt));
+        if (!prevPaid && isPaidNow) {
+          if (deductMedio !== 'none' && (pniVal ?? 0) > 0) {
+            const payAmt = round2(pniVal);
+            if (payload.saldoActual !== null) {
+              payload.saldoActual = round2(Math.max(0, payload.saldoActual - payAmt));
+            }
+            const movId = uid('mov');
+            payload.fechaPago = localTodayISO();
+            payload.medioPago = deductMedio;
+            payload.ultimoPagoMovId = movId;
+            payload.ultimoPagoMonto = payAmt;
+            s.movimientos.push({
+              id: movId,
+              fecha: localTodayISO(),
+              createdAt: new Date().toISOString(),
+              tipo: 'pago_obligacion',
+              descripcion: `Pago tarjeta: ${payload.nombre}`,
+              monto: payAmt,
+              medioPago: deductMedio,
+              obligacionTipo: 'tarjeta',
+              obligacionId: payload.id
+            });
+          } else {
+            payload.fechaPago = localTodayISO();
+            payload.medioPago = null;
+            payload.ultimoPagoMovId = null;
+            payload.ultimoPagoMonto = 0;
           }
-          const movId = uid('mov');
-          payload.fechaPago = localTodayISO();
-          payload.medioPago = deductMedio;
-          payload.ultimoPagoMovId = movId;
-          payload.ultimoPagoMonto = payAmt;
-          s.movimientos.push({
-            id: movId,
-            fecha: localTodayISO(),
-            createdAt: new Date().toISOString(),
-            tipo: 'pago_obligacion',
-            descripcion: `Pago tarjeta: ${payload.nombre}`,
-            monto: payAmt,
-            medioPago: deductMedio,
-            obligacionTipo: 'tarjeta',
-            obligacionId: payload.id
-          });
         }
 
-        if (idx >= 0) s.tarjetas[idx] = { ...s.tarjetas[idx], ...payload };
-        else s.tarjetas.push({ ...payload, historial: [] });
+        let cardObj;
+        if (idx >= 0) {
+          s.tarjetas[idx] = { ...s.tarjetas[idx], ...payload };
+          cardObj = s.tarjetas[idx];
+        } else {
+          cardObj = { ...payload, historial: [] };
+          s.tarjetas.push(cardObj);
+        }
+
+        if (!prevPaid && isPaidNow) {
+          cardRollInfo = rollCardToNextPeriod(cardObj);
+        }
       } else if (kind === 'servicio') {
         const idx = s.servicios.findIndex(x => x.id === id);
         const prevPaid = idx >= 0 ? Boolean(s.servicios[idx].pagado) : false;
@@ -4750,6 +5115,9 @@
       }
     });
     closeModal();
+    if (cardRollInfo) {
+      showNoticeToast(buildRolloverNotice('tarjeta', cardRollInfo));
+    }
   };
 
   window.deleteObligation = function(kind, id) {
@@ -5611,8 +5979,8 @@
       return `[FICTICIO] Deuda tarjeta=$4,000, Nómina=$9,000 (sin doble conteo), Pendientes=1 srv + 1 nómina, UUID duplicado bloqueado`;
     });
 
-    // Caso 9: Asesor "¿Con qué pago?" (Reglas 1, 2, 4 y 5)
-    testCase('9. [CIFRAS FICTICIAS] Asesor "¿Con qué pago?" (Reglas 1, 2, 4 y 5)', (assert) => {
+    // Caso 9: Asesor "¿Con qué pago?" (Reglas 1, 2, 4, 5 y 6)
+    testCase('9. [CIFRAS FICTICIAS] Asesor "¿Con qué pago?" (Reglas 1, 2, 4, 5 y 6)', (assert) => {
       const st = createEmptyState();
       st.config.inicioUsoFecha = '2026-11-01';
       st.config.quincenaMonto1 = 12000;
@@ -5625,22 +5993,142 @@
         { id: 't_rec', nombre: 'Corte Reciente', limiteCredito: 20000, saldoActual: 2000, fechaCorte: '2026-11-08', fechaLimite: '2026-11-28', pagoNoIntereses: 2000, pagoMinimo: 500, pagado: true },
         { id: 't_ant', nombre: 'Corte Viejo', limiteCredito: 20000, saldoActual: 1000, fechaCorte: '2026-11-20', fechaLimite: '2026-11-13', pagoNoIntereses: 1000, pagoMinimo: 400, pagado: false }
       );
-      // Hoy = 10 nov, gasto libre = $800/día (9000 - 1000 pendiente = 8000 * 50% = 4000 / 5 días = $800/día)
+      // Regla 1: Hoy = 10 nov, gasto libre = $800/día -> $300 cabe y deja $500
       const r1 = evaluatePaymentAdvisor(st, { importe: 300, concepto: 'Café' }, '2026-11-10');
       assert(r1.status === 'debito_efectivo' && r1.quedaLibre === 500, `Regla 1 esperada quedaLibre=500, dio ${r1.quedaLibre}`);
 
-      // Regla 2: Compra de $2,000 (> $800 libre hoy) -> elige 'Corte Reciente' (cortó 8 nov vs 20 nov)
+      // Regla 2 + 6: Compra de $2,000 -> flujo confirmado libre ($9,000 - $1,000 t_ant = $8,000) >= $2,000 -> elige 'Corte Reciente'
       const r2 = evaluatePaymentAdvisor(st, { importe: 2000, concepto: 'Ropa' }, '2026-11-10');
       assert(r2.status === 'tarjeta_credito' && r2.best.tarjeta.id === 't_rec', `Debe elegir Corte Reciente, dio ${r2.best && r2.best.tarjeta.nombre}`);
 
-      // Regla 4: Compra alta > 3*800 ($12,000) a 6 MSI ($2,000/mes) -> cabe en margen mensual (~$23,600)
+      // Regla 6 (bloqueo 1 pago): Compra de $9,500 tiene cupo en tarjeta ($18,000), pero estado de cuenta excede flujo confirmado ($8,000) sin contar nóminas no confirmadas
+      const r6 = evaluatePaymentAdvisor(st, { importe: 9500, concepto: 'Mueble', ofreceMsi: false }, '2026-11-10');
+      assert(r6.status === 'no_segura' && r6.seguro === false, 'Regla 6 debe rechazar compra en 1 pago si no cabe en flujo confirmado libre');
+
+      // Regla 4 + 6 (MSI): Compra alta de $12,000 a 6 MSI ($2,000/mes) revisada contra obligaciones futuras
       const r4 = evaluatePaymentAdvisor(st, { importe: 12000, concepto: 'Laptop', ofreceMsi: true, meses: 6 }, '2026-11-10');
-      assert(r4.status === 'tarjeta_msi' && r4.msi.mensualidad === 2000 && r4.msi.cabe === true, 'Regla 4 MSI debe aprobar 6x$2000');
+      assert(r4.status === 'tarjeta_msi' && r4.msi.mensualidad === 2000 && r4.msi.cabe === true, 'Regla 4+6 MSI debe aprobar 6x$2000');
 
       // Regla 5: Compra de $50,000 (ninguna tarjeta tiene cupo) -> Ninguna opción es segura
       const r5 = evaluatePaymentAdvisor(st, { importe: 50000, concepto: 'Moto' }, '2026-11-10');
       assert(r5.status === 'no_segura' && r5.seguro === false, 'Regla 5 debe avisar que ninguna opción es segura');
-      return `[FICTICIO] Regla1 queda=$500; Regla2=${r2.best.tarjeta.nombre}; Regla4=${r4.msi.mensualidad}/mes; Regla5 bloqueada`;
+      return `[FICTICIO] Regla1=$500; Regla2=${r2.best.tarjeta.nombre}; Regla6 1pago=bloqueado; Regla4+6=2000/mes; Regla5=bloqueado`;
+    });
+
+    // CASO 10: Pagado por periodo (tarjetas, atrasado sin saltar meses, deshacer, servicios/sábados y migración)
+    testCase('10. [CIFRAS FICTICIAS] Pagado por periodo (avance +1 periodo, atrasado y deshacer)', (assert) => {
+      const todayISO = '2026-12-10';
+      const st = createEmptyState();
+      st.config.quincenaMonto1 = 15000;
+      st.config.quincenaMonto2 = 15000;
+      st.saldos.nominaManual = 20000;
+      st.saldos.nominaManualAt = '2026-12-01T09:00:00.000Z';
+      st.tarjetas.push(
+        {
+          id: 'tc_prueba_a',
+          nombre: 'Prueba A',
+          periodoInicio: '2026-10-18',
+          periodoFin: '2026-11-17',
+          fechaCorte: '2026-11-17',
+          fechaLimite: '2026-12-07',
+          saldoActual: 9000,
+          pagoNoIntereses: 1500,
+          pagoMinimo: 400,
+          pagado: false,
+          historial: []
+        },
+        {
+          id: 'tc_atrasada',
+          nombre: 'Prueba Atrasada',
+          periodoInicio: '2026-08-18',
+          periodoFin: '2026-09-17',
+          fechaCorte: '2026-09-17',
+          fechaLimite: '2026-10-07',
+          saldoActual: 5000,
+          pagoNoIntereses: 1200,
+          pagoMinimo: 300,
+          pagado: false,
+          historial: []
+        },
+        {
+          id: 'tc_futura',
+          nombre: 'Prueba Futura',
+          periodoInicio: '2026-11-02',
+          periodoFin: '2026-12-01',
+          fechaCorte: '2026-12-01',
+          fechaLimite: '2026-12-22',
+          saldoActual: 3000,
+          pagoNoIntereses: 800,
+          pagoMinimo: 200,
+          pagado: false,
+          historial: []
+        }
+      );
+
+      // a) Antes de pagar, "Prueba A" (límite 2026-12-07 <= hoy 2026-12-10) sale en plan.regla1Inmediatas
+      const planAntes = computeFinancialPlan(st, todayISO);
+      assert(planAntes.regla1Inmediatas.some(o => o.id === 'tc_prueba_a'), 'a) Prueba A debe aparecer en plan.regla1Inmediatas antes de pagar');
+
+      // b) Después de marcar pagada "Prueba A"
+      markObligationPaidInState(st, 'tarjeta', 'tc_prueba_a', { monto: 1500, fecha: todayISO, medioPago: 'nomina' });
+      const cardA = st.tarjetas.find(t => t.id === 'tc_prueba_a');
+      assert(st.tarjetas.length === 3, `b) st.tarjetas.length esperado 3, dio ${st.tarjetas.length}`);
+      assert(cardA.historial.length === 1, `b) historial.length esperado 1, dio ${cardA.historial.length}`);
+      assert(cardA.historial[0].pagado === true, 'b) historial[0].pagado debe ser true');
+      assert(cardA.historial[0].pagoNoIntereses === 1500, `b) historial[0].pagoNoIntereses esperado 1500, dio ${cardA.historial[0].pagoNoIntereses}`);
+      assert(cardA.fechaLimite === '2027-01-07', `b) fechaLimite esperada 2027-01-07, dio ${cardA.fechaLimite}`);
+      assert(cardA.pagoNoIntereses === null, `b) pagoNoIntereses esperado null, dio ${cardA.pagoNoIntereses}`);
+      assert(cardA.pagado === false, 'b) pagado debe quedar en false en el nuevo periodo');
+      assert(cardA.saldoActual === 7500, `b) saldoActual esperado 7500, dio ${cardA.saldoActual}`);
+      const movIdA = cardA.historial[0].movId;
+      assert(Boolean(movIdA) && st.movimientos.some(m => m.id === movIdA), 'b) movimiento de pago debe existir en st.movimientos');
+      const pendDespuesA = collectPendingObligations(st);
+      const pendA = pendDespuesA.find(o => o.id === 'tc_prueba_a');
+      assert(Boolean(pendA) && pendA.missingAmount === true, 'b) Prueba A debe volver a salir en collectPendingObligations() con missingAmount === true');
+
+      // c) Caso atrasado (2026-10-07 -> avanza solo 1 mes a 2026-11-07, sigue vencida en regla1Inmediatas)
+      const movsAntesC = st.movimientos.length;
+      markObligationPaidInState(st, 'tarjeta', 'tc_atrasada', { monto: 1200, fecha: todayISO, medioPago: 'nomina' });
+      const cardC = st.tarjetas.find(t => t.id === 'tc_atrasada');
+      assert(cardC.fechaLimite === '2026-11-07', `c) fechaLimite atrasada esperada 2026-11-07, dio ${cardC.fechaLimite}`);
+      assert(cardC.historial.length === 1 && st.movimientos.length === movsAntesC + 1, 'c) No deben crearse pagos automáticos de noviembre ni diciembre');
+      const planDespuesC = computeFinancialPlan(st, todayISO);
+      assert(planDespuesC.regla1Inmediatas.some(o => o.id === 'tc_atrasada'), 'c) Debe seguir apareciendo como vencida en regla1Inmediatas');
+
+      // d) Deshacer último pago en "Prueba A"
+      const okUndo = undoLastCardPaymentCore(st, 'tc_prueba_a');
+      assert(okUndo === true, 'd) undoLastCardPaymentCore debe devolver true');
+      assert(cardA.historial.length === 0, `d) historial.length esperado 0, dio ${cardA.historial.length}`);
+      assert(cardA.saldoActual === 9000, `d) saldoActual esperado 9000, dio ${cardA.saldoActual}`);
+      assert(cardA.pagado === false, 'd) pagado debe ser false tras deshacer');
+      assert(cardA.fechaLimite === '2026-12-07', `d) fechaLimite esperada 2026-12-07, dio ${cardA.fechaLimite}`);
+      assert(cardA.pagoNoIntereses === 1500, `d) pagoNoIntereses esperado 1500, dio ${cardA.pagoNoIntereses}`);
+      assert(!st.movimientos.some(m => m.id === movIdA), 'd) El movimiento movId ya no debe estar en st.movimientos');
+
+      // Verificación extra: servicio (+1 mes, importe=null), sábado (+7 días, importePeriodo=importeBase) y migración idempotente
+      st.servicios.push({ id: 'srv_1', nombre: 'Luz Ficticia', importe: 600, fechaCorte: '2026-12-01', fechaLimite: '2026-12-15', pagado: false, historial: [] });
+      st.semanales.push({ id: 'sem_1', nombre: 'Sábado Ficticio', importeBase: 500, importePeriodo: 550, fechaLimite: '2026-12-12', pagado: false, historial: [] });
+      markObligationPaidInState(st, 'servicio', 'srv_1', { monto: 600, fecha: todayISO, medioPago: 'nomina' });
+      markObligationPaidInState(st, 'semanal', 'sem_1', { monto: 550, fecha: todayISO, medioPago: 'efectivo' });
+      assert(st.servicios[0].pagado === false && st.servicios[0].importe === null && st.servicios[0].fechaLimite === '2027-01-15', 'Servicio debe avanzar +1 mes con importe=null');
+      assert(st.semanales[0].pagado === false && st.semanales[0].importePeriodo === 500 && st.semanales[0].fechaLimite === '2026-12-19', 'Sábado debe avanzar +7 días con importePeriodo=importeBase');
+
+      const legacyRaw = {
+        config: { quincenaDia1: 15, quincenaDia2: 30 },
+        saldos: { nominaManual: 5000 },
+        tarjetas: [
+          { id: 'old_paid', nombre: 'Vieja Pagada', fechaCorte: '2026-11-10', fechaLimite: '2026-11-30', saldoActual: 2000, pagoNoIntereses: 900, pagado: true, fechaPago: '2026-11-28', ultimoPagoMovId: 'mov_old_1', ultimoPagoMonto: 900, historial: [] },
+          { id: 'old_pend', nombre: 'Vieja Pendiente', fechaCorte: '2026-11-15', fechaLimite: '2026-12-05', saldoActual: 1500, pagoNoIntereses: 400, pagado: false, historial: [] }
+        ]
+      };
+      const mig1 = normalizeState(legacyRaw);
+      const mig2 = normalizeState(mig1);
+      assert(mig1.config.migracionPagoAuto === true, 'Migración debe marcar config.migracionPagoAuto = true');
+      assert(mig1.tarjetas[0].pagado === false && mig1.tarjetas[0].fechaLimite === '2026-12-30' && mig1.tarjetas[0].historial.length === 1 && mig1.tarjetas[0].historial[0].movId === 'mov_old_1' && mig1.tarjetas[0].historial[0].monto === 900, 'Migración debe archivar tarjeta pagada con movId y monto');
+      assert(mig1.tarjetas[1].pagado === false && mig1.tarjetas[1].fechaLimite === '2026-12-05' && mig1.tarjetas[1].historial.length === 0, 'Migración no debe tocar tarjetas con pagado === false');
+      assert(mig2.tarjetas[0].fechaLimite === '2026-12-30' && mig2.tarjetas[0].historial.length === 1, 'Migración debe ser idempotente');
+
+      return `[FICTICIO] Prueba A: 2026-12-07 -> pago $1,500 -> 2027-01-07 (missingAmount=true, saldo=$7,500) -> deshacer restaura 2026-12-07 y $9,000; Atrasada: 2026-10-07 -> 2026-11-07 sin saltar meses`;
     });
 
     return results;

@@ -1,6 +1,6 @@
 // Service Worker opcional para Soldo (uso sin conexión en iPhone)
 // Si solo subes index.html sin este archivo, la app sigue funcionando al 100%.
-const CACHE_NAME = 'soldo-cache-v12';
+const CACHE_NAME = 'soldo-cache-v14';
 const ASSETS = ['./', './index.html', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
