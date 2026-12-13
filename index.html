@@ -792,6 +792,10 @@
     .notice-toast.open {
       display: flex;
     }
+    .notice-toast.warn {
+      background: rgba(34, 24, 12, 0.97);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
   </style>
 </head>
 <body>
@@ -1047,6 +1051,8 @@
     if (!card) return null;
     const prevCorte = card.fechaCorte || '';
     const prevLimite = card.fechaLimite || '';
+    const prevComprasCiclo = round2(Number(card.comprasCicloActual || 0));
+    const prevComprasSig = round2(Number(card.comprasSiguienteCorte || 0));
     card.historial = Array.isArray(card.historial) ? card.historial : [];
     const entry = {
       periodoInicio: card.periodoInicio || '',
@@ -1056,6 +1062,8 @@
       pagoNoIntereses: card.pagoNoIntereses ?? null,
       pagoMinimo: card.pagoMinimo ?? null,
       importe: card.pagoNoIntereses ?? null,
+      comprasCicloActual: prevComprasCiclo,
+      comprasSiguienteCorte: prevComprasSig,
       pagado: Boolean(card.pagado),
       fechaPago: card.fechaPago || null,
       medioPago: card.medioPago || null,
@@ -1072,10 +1080,9 @@
     card.fechaCorte = card.fechaCorte ? addMonthsISO(card.fechaCorte, 1) : '';
     card.fechaLimite = card.fechaLimite ? addMonthsISO(card.fechaLimite, 1) : '';
 
-    const post = Number(card.comprasSiguienteCorte || 0);
     card.pagoNoIntereses = null;
     card.pagoMinimo = null;
-    card.comprasCicloActual = post;
+    card.comprasCicloActual = prevComprasSig;
     card.comprasSiguienteCorte = 0;
     card.pagado = false;
     card.fechaPago = null;
@@ -1211,12 +1218,80 @@
     return rollWeeklyToNextPeriod(item);
   }
 
+  function getUndoCardPaymentBlockInfo(st, card, last) {
+    const itemsToClear = [];
+
+    if (card.pagoNoIntereses !== null && card.pagoNoIntereses !== undefined) {
+      itemsToClear.push(`el pago para no generar intereses (${formatMXN(card.pagoNoIntereses)}) capturado en el ciclo nuevo`);
+    }
+    if (card.pagoMinimo !== null && card.pagoMinimo !== undefined) {
+      itemsToClear.push(`el pago mínimo (${formatMXN(card.pagoMinimo)}) capturado en el ciclo nuevo`);
+    }
+
+    const hasSavedPost = last.comprasSiguienteCorte !== undefined && last.comprasSiguienteCorte !== null;
+    const expectedCicloActual = hasSavedPost ? round2(Number(last.comprasSiguienteCorte)) : null;
+    const currentCicloActual = round2(Number(card.comprasCicloActual || 0));
+    if (expectedCicloActual !== null && currentCicloActual !== expectedCicloActual) {
+      const diff = round2(currentCicloActual - expectedCicloActual);
+      if (diff > 0) {
+        itemsToClear.push(`las compras capturadas en el ciclo actual (${formatMXN(diff)})`);
+      } else {
+        itemsToClear.push(`el cambio en compras del ciclo actual (actual: ${formatMXN(currentCicloActual)}, previo al cierre: ${formatMXN(expectedCicloActual)})`);
+      }
+    }
+
+    const currentSigCorte = round2(Number(card.comprasSiguienteCorte || 0));
+    if (currentSigCorte !== 0) {
+      itemsToClear.push(`las compras capturadas para el siguiente corte (${formatMXN(currentSigCorte)})`);
+    }
+
+    if ((card.observaciones || '') !== (last.observaciones || '')) {
+      itemsToClear.push('las observaciones modificadas en el ciclo nuevo');
+    }
+
+    if (last.movId && st && Array.isArray(st.movimientos)) {
+      const payIdx = st.movimientos.findIndex(m => m.id === last.movId);
+      if (payIdx >= 0) {
+        const postMovs = st.movimientos.slice(payIdx + 1).filter(m =>
+          m.tarjetaId === card.id || (m.obligacionTipo === 'tarjeta' && m.obligacionId === card.id)
+        );
+        if (postMovs.length > 0 && itemsToClear.length === 0) {
+          const desc = postMovs.map(m => `"${m.descripcion}" (${formatMXN(m.monto)})`).join(', ');
+          itemsToClear.push(`los movimientos posteriores de esta tarjeta: ${desc}`);
+        } else if (postMovs.length > 0) {
+          const desc = postMovs.map(m => `"${m.descripcion}"`).join(', ');
+          itemsToClear.push(`movimiento(s) en Gastos: ${desc}`);
+        }
+      }
+    }
+
+    if (itemsToClear.length === 0) {
+      return { blocked: false, items: [], message: '' };
+    }
+    return {
+      blocked: true,
+      items: itemsToClear,
+      message: `No se puede deshacer el último pago porque ya capturaste datos en el ciclo nuevo. Quita primero: ${itemsToClear.join('; ')}.`
+    };
+  }
+
   function undoLastCardPaymentCore(st, cardId) {
-    if (!st || !Array.isArray(st.tarjetas)) return false;
+    if (!st || !Array.isArray(st.tarjetas)) {
+      return { ok: false, blocked: false, message: 'No se encontró la tarjeta.' };
+    }
     const card = st.tarjetas.find(x => x.id === cardId);
-    if (!card || !Array.isArray(card.historial) || card.historial.length === 0) return false;
+    if (!card || !Array.isArray(card.historial) || card.historial.length === 0) {
+      return { ok: false, blocked: false, message: 'No hay pagos archivados para deshacer.' };
+    }
     const last = card.historial[card.historial.length - 1];
-    if (!last || last.pagado !== true) return false;
+    if (!last || last.pagado !== true) {
+      return { ok: false, blocked: false, message: 'El último periodo archivado no fue marcado como pagado.' };
+    }
+
+    const blockInfo = getUndoCardPaymentBlockInfo(st, card, last);
+    if (blockInfo.blocked) {
+      return { ok: false, blocked: true, items: blockInfo.items, message: blockInfo.message };
+    }
 
     card.historial.pop();
 
@@ -1242,6 +1317,12 @@
     card.fechaLimite = last.fechaLimite || '';
     card.pagoNoIntereses = last.pagoNoIntereses ?? null;
     card.pagoMinimo = last.pagoMinimo ?? null;
+    if (last.comprasCicloActual !== undefined && last.comprasCicloActual !== null) {
+      card.comprasCicloActual = round2(Number(last.comprasCicloActual));
+    }
+    if (last.comprasSiguienteCorte !== undefined && last.comprasSiguienteCorte !== null) {
+      card.comprasSiguienteCorte = round2(Number(last.comprasSiguienteCorte));
+    }
     if (last.observaciones !== undefined) {
       card.observaciones = last.observaciones;
     }
@@ -1250,7 +1331,7 @@
     card.medioPago = null;
     card.ultimoPagoMovId = null;
     card.ultimoPagoMonto = null;
-    return true;
+    return { ok: true, blocked: false, message: 'Último pago deshecho. El periodo regresó a pendiente.' };
   }
 
   function formatRolloverDate(iso) {
@@ -4058,10 +4139,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 10 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 11 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v14 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v15 (100% local)</div>
     `;
   }
 
@@ -4089,13 +4170,16 @@
     }
   };
 
-  function showNoticeToast(msg) {
+  function showNoticeToast(msg, variant) {
     if (!msg) return;
     const el = document.getElementById('notice-toast');
     const txt = document.getElementById('notice-toast-text');
     if (!el || !txt) return;
     txt.textContent = msg;
-    if (el.classList) el.classList.add('open');
+    if (el.classList) {
+      el.classList.toggle('warn', variant === 'warn');
+      el.classList.add('open');
+    }
     if (noticeToastTimer) clearTimeout(noticeToastTimer);
     noticeToastTimer = setTimeout(() => {
       if (el.classList) el.classList.remove('open');
@@ -4737,14 +4821,29 @@
   };
 
   window.undoLastCardPayment = function(cardId) {
+    const card = state.tarjetas.find(x => x.id === cardId);
+    const hist = card && Array.isArray(card.historial) ? card.historial : [];
+    const last = hist.length > 0 ? hist[hist.length - 1] : null;
+    if (!card || !last || last.pagado !== true) return;
+
+    const preCheck = getUndoCardPaymentBlockInfo(state, card, last);
+    if (preCheck.blocked) {
+      showNoticeToast(preCheck.message, 'warn');
+      return;
+    }
+
     if (!confirm('¿Deshacer el último pago de esta tarjeta? Se restaurará el periodo anterior como pendiente, se borrará el movimiento de pago y se devolverá el monto a la deuda total.')) return;
-    let undone = false;
+    let res = null;
     mutate(s => {
-      undone = undoLastCardPaymentCore(s, cardId);
+      res = undoLastCardPaymentCore(s, cardId);
     });
+    if (res && res.blocked) {
+      showNoticeToast(res.message, 'warn');
+      return;
+    }
     closeModal();
-    if (undone) {
-      showNoticeToast('Último pago deshecho. El periodo regresó a pendiente.');
+    if (res && res.ok) {
+      showNoticeToast(res.message);
     }
   };
 
@@ -6097,7 +6196,7 @@
 
       // d) Deshacer último pago en "Prueba A"
       const okUndo = undoLastCardPaymentCore(st, 'tc_prueba_a');
-      assert(okUndo === true, 'd) undoLastCardPaymentCore debe devolver true');
+      assert(okUndo && okUndo.ok === true, 'd) undoLastCardPaymentCore debe devolver ok === true');
       assert(cardA.historial.length === 0, `d) historial.length esperado 0, dio ${cardA.historial.length}`);
       assert(cardA.saldoActual === 9000, `d) saldoActual esperado 9000, dio ${cardA.saldoActual}`);
       assert(cardA.pagado === false, 'd) pagado debe ser false tras deshacer');
@@ -6129,6 +6228,102 @@
       assert(mig2.tarjetas[0].fechaLimite === '2026-12-30' && mig2.tarjetas[0].historial.length === 1, 'Migración debe ser idempotente');
 
       return `[FICTICIO] Prueba A: 2026-12-07 -> pago $1,500 -> 2027-01-07 (missingAmount=true, saldo=$7,500) -> deshacer restaura 2026-12-07 y $9,000; Atrasada: 2026-10-07 -> 2026-11-07 sin saltar meses`;
+    });
+
+    // CASO 11: Restauración de comprasCicloActual/comprasSiguienteCorte (100 y 300) al deshacer y bloqueo si hay captura en ciclo nuevo
+    testCase('11. [CIFRAS FICTICIAS] Deshacer pago: restaura compras por ciclo (100/300) y bloquea si hay captura nueva', (assert) => {
+      const todayISO = '2026-12-10';
+      const st = createEmptyState();
+      st.saldos.nominaManual = 15000;
+      st.saldos.nominaManualAt = '2026-12-01T09:00:00.000Z';
+
+      // Dos tarjetas ficticias con compras previas en ciclo actual y siguiente corte
+      st.tarjetas.push(
+        {
+          id: 'tc_ciclo_1',
+          nombre: 'Ficticia Alfa',
+          periodoInicio: '2026-10-18',
+          periodoFin: '2026-11-17',
+          fechaCorte: '2026-11-17',
+          fechaLimite: '2026-12-07',
+          saldoActual: 4400,
+          pagoNoIntereses: 2000,
+          pagoMinimo: 300,
+          comprasCicloActual: 100,
+          comprasSiguienteCorte: 300,
+          pagado: false,
+          historial: []
+        },
+        {
+          id: 'tc_ciclo_2',
+          nombre: 'Ficticia Beta',
+          periodoInicio: '2026-11-01',
+          periodoFin: '2026-11-30',
+          fechaCorte: '2026-11-30',
+          fechaLimite: '2026-12-20',
+          saldoActual: 2700,
+          pagoNoIntereses: 1200,
+          pagoMinimo: 250,
+          comprasCicloActual: 200,
+          comprasSiguienteCorte: 500,
+          pagado: false,
+          historial: []
+        }
+      );
+
+      // Movimientos previos existentes de esas compras (no deben tocarse al deshacer el pago)
+      st.movimientos.push(
+        { id: 'mov_prev_100', fecha: '2026-11-12', createdAt: '2026-11-12T12:00:00.000Z', tipo: 'gasto', descripcion: 'Compra previa ciclo 100', monto: 100, medioPago: 'credito', tarjetaId: 'tc_ciclo_1', corteDestino: 'actual' },
+        { id: 'mov_prev_300', fecha: '2026-11-20', createdAt: '2026-11-20T12:00:00.000Z', tipo: 'gasto', descripcion: 'Compra previa post-corte 300', monto: 300, medioPago: 'credito', tarjetaId: 'tc_ciclo_1', corteDestino: 'siguiente' },
+        { id: 'mov_prev_beta', fecha: '2026-11-25', createdAt: '2026-11-25T12:00:00.000Z', tipo: 'gasto', descripcion: 'Compra Beta 200', monto: 200, medioPago: 'credito', tarjetaId: 'tc_ciclo_2', corteDestino: 'actual' }
+      );
+
+      const alfa = st.tarjetas.find(t => t.id === 'tc_ciclo_1');
+      const beta = st.tarjetas.find(t => t.id === 'tc_ciclo_2');
+
+      // 1) Marcar pagada Alfa y deshacer de inmediato
+      markObligationPaidInState(st, 'tarjeta', 'tc_ciclo_1', { monto: 2000, fecha: todayISO, medioPago: 'nomina' });
+      assert(alfa.historial.length === 1, 'Alfa debe tener 1 entrada en historial');
+      assert(alfa.historial[0].comprasCicloActual === 100 && alfa.historial[0].comprasSiguienteCorte === 300, 'Historial debe guardar comprasCicloActual=100 y comprasSiguienteCorte=300');
+      assert(alfa.comprasCicloActual === 300 && alfa.comprasSiguienteCorte === 0, 'Al avanzar, comprasSiguienteCorte (300) pasa a comprasCicloActual y siguiente queda en 0');
+      assert(st.movimientos.length === 4, 'Debe haber 4 movimientos tras el pago');
+
+      const undo1 = undoLastCardPaymentCore(st, 'tc_ciclo_1');
+      assert(undo1.ok === true && undo1.blocked === false, 'Deshacer inmediato debe permitirse');
+      assert(alfa.comprasCicloActual === 100 && alfa.comprasSiguienteCorte === 300, `Deben restaurarse 100 y 300, dio ${alfa.comprasCicloActual} y ${alfa.comprasSiguienteCorte}`);
+      assert(alfa.saldoActual === 4400 && alfa.pagoNoIntereses === 2000 && alfa.fechaLimite === '2026-12-07', 'Alfa debe recuperar saldo, PNI y fecha límite');
+      assert(st.movimientos.length === 3 && st.movimientos.every(m => m.id.startsWith('mov_prev_')), 'Solo debe revertirse el movimiento del pago, conservando compras previas');
+      assert(beta.comprasCicloActual === 200 && beta.comprasSiguienteCorte === 500, 'Tarjeta Beta no debe verse afectada');
+
+      // 2) Repetir en Alfa, pero capturando una compra en el ciclo nuevo antes de deshacer -> debe bloquearse sin pisar lo capturado
+      markObligationPaidInState(st, 'tarjeta', 'tc_ciclo_1', { monto: 2000, fecha: todayISO, medioPago: 'nomina' });
+      alfa.comprasCicloActual = round2(alfa.comprasCicloActual + 450); // 300 + 450 = 750
+      alfa.saldoActual = round2(alfa.saldoActual + 450); // 2400 + 450 = 2850
+      st.movimientos.push({
+        id: 'mov_nuevo_450',
+        fecha: '2026-12-11',
+        createdAt: '2026-12-11T15:00:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Farmacia ciclo nuevo',
+        monto: 450,
+        medioPago: 'credito',
+        tarjetaId: 'tc_ciclo_1',
+        corteDestino: 'actual'
+      });
+
+      const undoBlockedCompra = undoLastCardPaymentCore(st, 'tc_ciclo_1');
+      assert(undoBlockedCompra.ok === false && undoBlockedCompra.blocked === true, 'Debe bloquearse Deshacer cuando hay compra en ciclo nuevo');
+      assert(undoBlockedCompra.message.includes('Quita primero:') && undoBlockedCompra.message.includes('Farmacia ciclo nuevo'), `Aviso debe indicar qué quitar primero, dio: ${undoBlockedCompra.message}`);
+      assert(alfa.comprasCicloActual === 750 && alfa.saldoActual === 2850 && alfa.historial.length === 1 && alfa.fechaLimite === '2027-01-07', 'No debe pisar compras ni fechas del ciclo nuevo al bloquearse');
+
+      // 3) En Beta: marcar pagada y capturar pagoNoIntereses del estado de cuenta nuevo -> también debe bloquearse sin pisarlo
+      markObligationPaidInState(st, 'tarjeta', 'tc_ciclo_2', { monto: 1200, fecha: todayISO, medioPago: 'nomina' });
+      beta.pagoNoIntereses = 1650;
+      const undoBlockedEstado = undoLastCardPaymentCore(st, 'tc_ciclo_2');
+      assert(undoBlockedEstado.ok === false && undoBlockedEstado.blocked === true && undoBlockedEstado.message.includes('pago para no generar intereses'), 'Debe bloquearse si ya se capturó el nuevo estado de cuenta');
+      assert(beta.pagoNoIntereses === 1650 && beta.comprasCicloActual === 500 && beta.historial.length === 1, 'No debe pisar el estado de cuenta nuevo en Beta');
+
+      return `[FICTICIO] Restauró 100/300 y solo borró mov de pago; bloqueó con aviso claro ante compra nueva ($450) o estado de cuenta nuevo ($1,650)`;
     });
 
     return results;
