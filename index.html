@@ -4,24 +4,105 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="meta-status-bar">
   <meta name="apple-mobile-web-app-title" content="Soldo">
-  <meta name="theme-color" content="#0b0e14">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#F4F5F9" id="meta-theme-color">
+  <meta name="color-scheme" content="light" id="meta-color-scheme">
   <title>Soldo</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23090d13'/%3E%3Cellipse cx='66' cy='70' rx='34' ry='26' fill='%232ee66b'/%3E%3Ccircle cx='66' cy='26' r='8' fill='%23e4fcec'/%3E%3Ctext x='66' y='80' font-family='-apple-system,sans-serif' font-size='32' font-weight='800' fill='%23090d13' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <style>
     :root {
+      --bg: #F4F5F9;
+      --surface: #FFFFFF;
+      --surface-2: #F4F5F9;
+      --surface-3: #EEEBFF;
+      --modal-bg: #F4F5F9;
+      --modal-card-bg: #FFFFFF;
+      --header-bg: rgba(244, 245, 249, 0.94);
+      --tabbar-bg: rgba(255, 255, 255, 0.96);
+      --border: #E3E6F0;
+      --card-border: transparent;
+      --divider: #F0F1F6;
+      --track: #F0F1F6;
+      --text: #000000;
+      --text-muted: #4F5570;
+      --text-soft: #6E748E;
+      --accent: #6E4BFF;
+      --accent-fg: #FFFFFF;
+      --tab-active: #6E4BFF;
+      --lavender: #EEEBFF;
+      --lavender-fg: #6E4BFF;
+      --btn-neutral-bg: #F0F1F6;
+      --btn-neutral-fg: #000000;
+      --green: #12A150;
+      --green-text: #008F35;
+      --green-bg: #DBF5EC;
+      --green-border: transparent;
+      --cyan: #3B82F6;
+      --cyan-bg: #E8F1FE;
+      --pink: #6E4BFF;
+      --pink-bg: #EEEBFF;
+      --amber: #F49E0B;
+      --amber-text: #B45309;
+      --amber-bg: #FDEADC;
+      --amber-border: transparent;
+      --red: #EF4444;
+      --red-text: #EF4444;
+      --red-bg: #FDE3E4;
+      --red-border: transparent;
+      --blue: #3B82F6;
+      --blue-text: #1D4ED8;
+      --blue-bg: #E8F1FE;
+      --blue-border: transparent;
+      --purple: #6E4BFF;
+      --purple-bg: #EEEBFF;
+      --ring-track-1: #F0F1F6;
+      --ring-track-2: #F0F1F6;
+      --ring-track-3: #F0F1F6;
+      --pastel-mint-bg: #DBF5EC;
+      --pastel-mint-fg: #12A150;
+      --pastel-lav-bg: #EEEBFF;
+      --pastel-lav-fg: #6E4BFF;
+      --pastel-peach-bg: #FDEADC;
+      --pastel-peach-fg: #F49E0B;
+      --pastel-rose-bg: #FDE3E4;
+      --pastel-rose-fg: #EF4444;
+      --toast-bg: #FFFFFF;
+      --toast-border: #6E4BFF;
+      --toast-warn-bg: #FDEADC;
+      --toast-warn-border: #F49E0B;
+      --radius: 12px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-theme="dark"] {
       --bg: #07090d;
       --surface: #12151c;
       --surface-2: #191d26;
       --surface-3: #222834;
+      --modal-bg: #0b0e14;
+      --modal-card-bg: #151922;
+      --header-bg: rgba(7, 9, 13, 0.94);
+      --tabbar-bg: rgba(13, 16, 23, 0.96);
       --border: #252c38;
+      --card-border: #252c38;
+      --divider: rgba(255, 255, 255, 0.07);
+      --track: #222834;
       --text: #f5f7fb;
       --text-muted: #939eb2;
       --text-soft: #667287;
+      --accent: #6E4BFF;
+      --accent-fg: #FFFFFF;
+      --tab-active: #2ee66b;
+      --lavender: rgba(110, 75, 255, 0.22);
+      --lavender-fg: #c4b5fd;
+      --btn-neutral-bg: #191d26;
+      --btn-neutral-fg: #f5f7fb;
       --green: #2ee66b;
+      --green-text: #4ade80;
       --green-bg: rgba(46, 230, 107, 0.14);
       --green-border: rgba(46, 230, 107, 0.35);
       --cyan: #25e6d2;
@@ -29,20 +110,34 @@
       --pink: #f43f5e;
       --pink-bg: rgba(244, 63, 94, 0.14);
       --amber: #f59e0b;
+      --amber-text: #fbbf24;
       --amber-bg: rgba(245, 158, 11, 0.14);
       --amber-border: rgba(245, 158, 11, 0.38);
       --red: #ef4444;
+      --red-text: #f87171;
       --red-bg: rgba(239, 68, 68, 0.15);
       --red-border: rgba(239, 68, 68, 0.4);
       --blue: #38bdf8;
+      --blue-text: #7dd3fc;
       --blue-bg: rgba(56, 189, 248, 0.14);
       --blue-border: rgba(56, 189, 248, 0.35);
       --purple: #a855f7;
       --purple-bg: rgba(168, 85, 247, 0.14);
-      --radius: 20px;
-      --radius-sm: 14px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ring-track-1: #112c1b;
+      --ring-track-2: #0d2b2b;
+      --ring-track-3: #2d111d;
+      --pastel-mint-bg: rgba(46, 230, 107, 0.16);
+      --pastel-mint-fg: #2ee66b;
+      --pastel-lav-bg: rgba(110, 75, 255, 0.22);
+      --pastel-lav-fg: #c4b5fd;
+      --pastel-peach-bg: rgba(245, 158, 11, 0.18);
+      --pastel-peach-fg: #fbbf24;
+      --pastel-rose-bg: rgba(244, 63, 94, 0.18);
+      --pastel-rose-fg: #f87171;
+      --toast-bg: rgba(16, 26, 20, 0.96);
+      --toast-border: rgba(46, 230, 107, 0.45);
+      --toast-warn-bg: rgba(34, 24, 12, 0.97);
+      --toast-warn-border: rgba(245, 158, 11, 0.55);
     }
 
     * {
@@ -64,12 +159,18 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.42;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       overscroll-behavior-y: contain;
       touch-action: manipulation;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
     }
 
     .nums {
@@ -77,15 +178,39 @@
       font-feature-settings: "tnum";
     }
 
-    /* Layout Apple Fitness con zonas seguras iPhone */
+    .label-muted {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .card-figure {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .detail-meta {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    .detail-meta strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Layout con zonas seguras iPhone y margen lateral 22px */
     .app-header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(7, 9, 13, 0.94);
+      background: var(--header-bg);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      padding: 12px 16px 10px;
+      padding: 12px 22px 10px;
       padding-top: calc(12px + constant(safe-area-inset-top));
       padding-top: calc(12px + env(safe-area-inset-top, 0px));
       display: flex;
@@ -100,9 +225,9 @@
       gap: 2px;
     }
     .brand-sub {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--text-muted);
     }
@@ -110,6 +235,7 @@
       font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      color: var(--text);
       display: flex;
       align-items: center;
       gap: 9px;
@@ -125,15 +251,30 @@
     .icon-circle-btn {
       width: 40px;
       height: 40px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--surface);
+      color: var(--text-muted);
       font-size: 17px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      box-shadow: none;
+    }
+    .icon-circle-btn.active {
+      background: var(--lavender);
+      color: var(--lavender-fg);
+      border-color: transparent;
+    }
+    [data-theme="dark"] .icon-circle-btn {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    [data-theme="dark"] .icon-circle-btn.active {
+      background: var(--surface-3);
+      color: #fcd34d;
+      border-color: var(--border);
     }
     .icon-circle-btn:active { transform: scale(0.95); }
 
@@ -141,29 +282,29 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--card-border);
+      background: var(--btn-neutral-bg);
+      color: var(--text-muted);
       white-space: nowrap;
-      letter-spacing: 0.01em;
+      box-shadow: none;
     }
-    .pill.green { background: var(--green-bg); border-color: var(--green-border); color: #5ef592; }
-    .pill.amber { background: var(--amber-bg); border-color: var(--amber-border); color: #fcd34d; }
-    .pill.red { background: var(--red-bg); border-color: var(--red-border); color: #fca5a5; }
-    .pill.blue { background: var(--blue-bg); border-color: var(--blue-border); color: #7dd3fc; }
-    .pill.purple { background: var(--purple-bg); border-color: rgba(168,85,247,0.4); color: #d8b4fe; }
+    .pill.green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+    .pill.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .pill.red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .pill.blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
+    .pill.purple, .pill.lavender { background: var(--lavender); border-color: transparent; color: var(--lavender-fg); }
 
     .main-content {
       width: 100%;
       max-width: 720px;
       margin: 0 auto;
-      padding: 6px 14px 84px;
-      padding-bottom: calc(84px + constant(safe-area-inset-bottom));
-      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 22px 88px;
+      padding-bottom: calc(88px + constant(safe-area-inset-bottom));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     }
 
     .tab-bar {
@@ -172,7 +313,7 @@
       left: 0;
       right: 0;
       z-index: 50;
-      background: rgba(13, 16, 23, 0.96);
+      background: var(--tabbar-bg);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid var(--border);
@@ -187,36 +328,38 @@
     .tab-btn {
       background: transparent;
       border: none;
-      color: var(--text-soft);
+      color: var(--text-muted);
       padding: 6px 2px;
-      border-radius: 12px;
+      border-radius: 999px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       min-height: 48px;
       cursor: pointer;
     }
     .tab-btn.active {
-      color: var(--green);
+      color: var(--tab-active);
+      font-weight: 700;
     }
     .tab-btn .ico {
       font-size: 19px;
       line-height: 1;
     }
 
-    /* Cards & Apple Fitness Bento / Rings */
+    /* Tarjetas: radio 12px, relleno 16px, separación 10px, sin borde en claro, sin sombras */
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--card-border);
       border-radius: var(--radius);
       padding: 16px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      box-shadow: none;
     }
-    .card.compact { padding: 14px; }
+    .card.compact { padding: 16px; }
     .card-header {
       display: flex;
       align-items: center;
@@ -231,24 +374,25 @@
       margin: 0;
     }
     .section-label {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 500;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: var(--text-muted);
-      margin: 16px 2px 8px;
+      margin: 14px 2px 8px;
     }
 
     .hero-card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
       padding: 16px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      box-shadow: none;
     }
-    .hero-card.status-green { border-color: rgba(46, 230, 107, 0.25); }
-    .hero-card.status-amber { border-color: rgba(245, 158, 11, 0.35); }
-    .hero-card.status-red { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(180deg, #1d1216 0%, #12151c 100%); }
+    [data-theme="dark"] .hero-card.status-green { border-color: rgba(46, 230, 107, 0.25); }
+    [data-theme="dark"] .hero-card.status-amber { border-color: rgba(245, 158, 11, 0.35); }
+    [data-theme="dark"] .hero-card.status-red { border-color: rgba(239, 68, 68, 0.45); }
 
     .rings-layout {
       display: flex;
@@ -277,7 +421,7 @@
       gap: 6px;
       font-size: 12px;
       color: var(--text-muted);
-      font-weight: 600;
+      font-weight: 500;
     }
     .ring-dot {
       width: 7px;
@@ -286,13 +430,14 @@
       flex-shrink: 0;
     }
     .ring-stat-val {
-      font-size: 18px;
-      font-weight: 800;
+      font-size: 19px;
+      font-weight: 700;
       line-height: 1.15;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
     .ring-stat-val.hero-big {
-      font-size: 27px;
+      font-size: 30px;
+      font-weight: 800;
     }
     .ring-stat-sub {
       font-size: 12px;
@@ -304,19 +449,20 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .bento-tile {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 14px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
       text-align: left;
       color: var(--text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      box-shadow: none;
     }
     .bento-tile:active { transform: scale(0.98); }
     .bento-head {
@@ -324,18 +470,20 @@
       align-items: center;
       justify-content: space-between;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--text-muted);
     }
     .bento-val {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
       margin-top: 2px;
     }
     .bento-sub {
       font-size: 12px;
-      color: var(--text-soft);
+      font-weight: 500;
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -347,33 +495,53 @@
       justify-content: space-between;
       gap: 10px;
       padding: 11px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--divider);
     }
     .fitness-row:last-child { border-bottom: none; padding-bottom: 2px; }
     .fitness-row-left {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 12px;
       min-width: 0;
     }
-    .fitness-ico {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
+
+    /* Cuadro redondeado de 40px con fondo pastel e icono en color fuerte */
+    .row-ico, .fitness-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
       flex-shrink: 0;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: none;
+      background: var(--pastel-lav-bg);
+      color: var(--pastel-lav-fg);
     }
-    .fitness-ico.tarjeta { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); }
-    .fitness-ico.servicio { background: rgba(37, 230, 210, 0.14); border-color: rgba(37, 230, 210, 0.3); }
-    .fitness-ico.semanal { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.3); }
+    .row-ico svg, .fitness-ico svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    .row-ico.mint, .fitness-ico.mint {
+      background: var(--pastel-mint-bg);
+      color: var(--pastel-mint-fg);
+    }
+    .row-ico.lavender, .fitness-ico.lavender, .fitness-ico.tarjeta {
+      background: var(--pastel-lav-bg);
+      color: var(--pastel-lav-fg);
+    }
+    .row-ico.peach, .fitness-ico.peach, .fitness-ico.servicio {
+      background: var(--pastel-peach-bg);
+      color: var(--pastel-peach-fg);
+    }
+    .row-ico.rose, .fitness-ico.rose, .fitness-ico.semanal {
+      background: var(--pastel-rose-bg);
+      color: var(--pastel-rose-fg);
+    }
 
     .hero-amount {
-      font-size: 36px;
+      font-size: 30px;
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -381,48 +549,59 @@
     }
 
     .alert-box {
-      border-radius: var(--radius-sm);
-      padding: 11px 13px;
+      border-radius: var(--radius);
+      padding: 12px 14px;
       margin-bottom: 10px;
-      font-size: 13.5px;
-      border: 1px solid var(--border);
+      font-size: 14px;
+      border: 1px solid var(--card-border);
       background: var(--surface-2);
+      color: var(--text);
+      box-shadow: none;
     }
-    .alert-box.red { background: var(--red-bg); border-color: var(--red-border); color: #fecaca; }
-    .alert-box.amber { background: var(--amber-bg); border-color: var(--amber-border); color: #fde68a; }
-    .alert-box.green { background: rgba(46, 230, 107, 0.1); border-color: rgba(46, 230, 107, 0.25); color: #bbf7d0; }
-    .alert-box.blue { background: var(--blue-bg); border-color: var(--blue-border); color: #bfdbfe; }
+    .alert-box.red { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .alert-box.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    .alert-box.green { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+    .alert-box.blue { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
 
-    /* Buttons */
+    /* Botones: píldora completa, 40px de alto, 15px/600, sin sombras */
     button { font-family: inherit; }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 46px;
-      padding: 10px 16px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0 16px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border: 1px solid var(--card-border);
+      background: var(--btn-neutral-bg);
+      color: var(--btn-neutral-fg);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       text-decoration: none;
+      box-shadow: none;
+      white-space: nowrap;
     }
-    .btn:active { transform: scale(0.97); opacity: 0.9; }
-    .btn.primary { background: var(--green); border-color: var(--green); color: #041d0c; font-weight: 800; }
-    .btn.blue { background: var(--surface-3); border-color: rgba(56, 189, 248, 0.38); color: #bae6fd; }
-    .btn.amber { background: var(--amber); border-color: var(--amber); color: #1f1300; font-weight: 700; }
-    .btn.danger { background: var(--red-bg); border-color: var(--red-border); color: #fca5a5; }
-    .btn.sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+    [data-theme="dark"] .btn { border-color: var(--border); }
+    .btn:active { transform: scale(0.98); opacity: 0.92; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    [data-theme="dark"] .btn.primary { background: var(--green); border-color: var(--green); color: #041d0c; }
+    .btn.violet, [data-theme="dark"] .btn.violet { background: #6E4BFF; border-color: #6E4BFF; color: #FFFFFF; }
+    .btn.lavender, .btn.blue { background: var(--lavender); border-color: transparent; color: var(--lavender-fg); }
+    [data-theme="dark"] .btn.lavender { background: rgba(110, 75, 255, 0.22); border-color: rgba(110, 75, 255, 0.35); color: #c4b5fd; }
+    [data-theme="dark"] .btn.blue { background: var(--surface-3); border-color: rgba(56, 189, 248, 0.38); color: #bae6fd; }
+    .btn.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+    [data-theme="dark"] .btn.amber { background: var(--amber); border-color: var(--amber); color: #1f1300; }
+    .btn.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .btn.sm { height: 34px; min-height: 34px; padding: 0 13px; font-size: 13px; font-weight: 600; border-radius: 999px; }
     .btn.block { width: 100%; }
 
     .btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
     }
     .btn-row-3 {
       display: grid;
@@ -430,55 +609,76 @@
       gap: 8px;
     }
 
-    /* Segmented control */
+    /* Segmented control en píldora completa sin sombras */
     .segmented {
       display: flex;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
       padding: 4px;
       gap: 4px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       overflow-x: auto;
+      box-shadow: none;
+    }
+    .card .segmented {
+      background: var(--track);
+    }
+    [data-theme="dark"] .segmented {
+      background: var(--surface-2);
+      border-color: var(--border);
     }
     .seg-btn {
       flex: 1;
-      min-height: 40px;
-      padding: 6px 10px;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
       border: none;
-      border-radius: 9px;
+      border-radius: 999px;
       background: transparent;
       color: var(--text-muted);
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
+      box-shadow: none;
     }
     .seg-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: none;
+    }
+    [data-theme="dark"] .seg-btn.active {
       background: var(--surface-3);
       color: var(--text);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
 
-    /* Forms (16px minimum to prevent iOS Safari auto-zoom) */
+    /* Forms (16px minimum on inputs to prevent iOS Safari auto-zoom) */
     .field { margin-bottom: 12px; }
     .field label {
       display: block;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       color: var(--text-muted);
       margin-bottom: 5px;
     }
     .field input, .field select, .field textarea {
       width: 100%;
-      min-height: 46px;
-      padding: 10px 12px;
+      min-height: 42px;
+      padding: 9px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      background: var(--surface);
       color: var(--text);
       font-size: 16px;
       font-family: inherit;
+      box-shadow: none;
+    }
+    .card .field input, .card .field select, .card .field textarea {
+      background: var(--surface-2);
+    }
+    [data-theme="dark"] .field input, [data-theme="dark"] .field select, [data-theme="dark"] .field textarea {
+      background: var(--surface-2);
     }
     .field textarea { min-height: 76px; resize: vertical; }
     .field-row {
@@ -486,7 +686,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .hint { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-top: 4px; }
 
     /* Lists & Rows */
     .kv-list { display: flex; flex-direction: column; gap: 8px; }
@@ -497,39 +697,52 @@
       gap: 10px;
       font-size: 14px;
     }
-    .kv-row .k { color: var(--text-muted); }
-    .kv-row .v { font-weight: 600; text-align: right; }
-    .divider { height: 1px; background: var(--border); margin: 10px 0; }
+    .kv-row .k { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .kv-row .v { font-weight: 600; text-align: right; color: var(--text); }
+    .divider { height: 1px; background: var(--divider); margin: 10px 0; }
 
     .item-row {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px;
-      margin-bottom: 8px;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 10px;
+      box-shadow: none;
     }
-    .item-row.paid { opacity: 0.7; }
+    .card .item-row {
+      background: var(--surface-2);
+      padding: 12px 14px;
+    }
+    .item-row.paid { opacity: 0.72; }
     .item-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 12px;
     }
-    .item-title { font-weight: 700; font-size: 15px; }
-    .item-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .item-title { font-weight: 700; font-size: 15px; color: var(--text); }
+    .item-sub { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-top: 2px; }
+    .item-amount { font-size: 19px; font-weight: 700; color: var(--text); white-space: nowrap; }
     .item-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
+      gap: 8px;
+      margin-top: 12px;
     }
 
-    /* Progress bar */
+    /* Progress bar sobre riel #F0F1F6 */
     .progress-track {
       width: 100%;
       height: 10px;
       border-radius: 999px;
-      background: var(--surface-3);
+      background: var(--track);
       overflow: hidden;
       margin: 8px 0;
     }
@@ -540,54 +753,63 @@
       transition: width 0.25s ease;
     }
 
-    /* Traffic dot */
+    /* Traffic dot sin sombras */
     .dot {
       display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       flex-shrink: 0;
+      box-shadow: none;
     }
-    .dot.green { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.6); }
-    .dot.amber { background: var(--amber); box-shadow: 0 0 8px rgba(245,158,11,0.5); }
-    .dot.red { background: var(--red); box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+    .dot.green { background: var(--green); }
+    .dot.amber { background: var(--amber); }
+    .dot.red { background: var(--red); }
     .dot.gray { background: var(--text-soft); }
 
-    /* Bottom Sheet Modal */
+    /* Bottom Sheet Modal: fondo #F4F5F9 en claro para que las tarjetas blancas destaquen sin bordes ni sombras */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(15, 18, 28, 0.52);
       display: none;
       align-items: flex-end;
       justify-content: center;
+    }
+    [data-theme="dark"] .modal-backdrop {
+      background: rgba(0, 0, 0, 0.72);
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
       width: 100%;
       max-width: 680px;
       max-height: 90vh;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      border-radius: 22px 22px 0 0;
+      background: var(--modal-bg);
+      border-top: 1px solid var(--card-border);
+      border-radius: 20px 20px 0 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: none;
     }
     .modal-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--divider);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .modal-head h3 { margin: 0; font-size: 17px; }
+    .modal-head h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); }
     .modal-body {
-      padding: 16px;
+      padding: 16px 22px;
       overflow-y: auto;
       padding-bottom: calc(24px + var(--safe-bottom));
+    }
+    .modal-body .card {
+      background: var(--modal-card-bg);
     }
 
     details > summary {
@@ -600,11 +822,13 @@
     }
     details > summary::-webkit-details-marker { display: none; }
 
-    .text-green { color: #4ade80; }
-    .text-amber { color: #fbbf24; }
-    .text-red { color: #f87171; }
+    .text-green { color: var(--green-text); }
+    .text-amber { color: var(--amber-text); }
+    .text-red { color: var(--red-text); }
+    .text-blue { color: var(--blue); }
+    .text-accent { color: var(--accent); }
 
-    /* Tarjetas visuales estilo Apple Wallet (pila apilada + abanico suave) */
+    /* Tarjetas visuales estilo Apple Wallet (degradados permitidos solo aquí, sin sombras) */
     .cc-wallet-header {
       display: flex;
       align-items: center;
@@ -616,7 +840,7 @@
       position: relative;
       width: 100%;
       transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       touch-action: pan-y;
     }
     .cc-wallet-item {
@@ -625,18 +849,18 @@
       left: 0;
       right: 0;
       will-change: transform;
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .cc-card {
       position: relative;
       width: 100%;
       height: 204px;
       min-height: 204px;
-      border-radius: 22px;
+      border-radius: 16px;
       padding: 18px 20px;
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45), 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -667,18 +891,18 @@
     }
     .cc-name {
       font-size: 19px;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.01em;
       line-height: 1.2;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+      color: #FFFFFF;
     }
     .cc-badge {
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(0, 0, 0, 0.34);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       white-space: nowrap;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
@@ -700,23 +924,23 @@
       z-index: 1;
     }
     .cc-debt-lbl {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 500;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.76);
     }
     .cc-debt-val {
       font-size: 30px;
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.1;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      color: #FFFFFF;
     }
     .cc-tap-hint {
       font-size: 12px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.78);
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.8);
     }
     .cc-pager {
       display: flex;
@@ -735,7 +959,7 @@
     .cc-pager-dot.active {
       width: 18px;
       border-radius: 999px;
-      background: var(--green);
+      background: var(--accent);
     }
     .color-palette {
       display: grid;
@@ -743,46 +967,46 @@
       gap: 8px;
     }
     .color-swatch {
-      height: 44px;
-      border-radius: 12px;
-      border: 2px solid rgba(255,255,255,0.16);
+      height: 40px;
+      border-radius: 999px;
+      border: 2px solid transparent;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: rgba(255,255,255,0.92);
-      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFFFFF;
+      box-shadow: none;
     }
     .color-swatch.selected {
+      border-color: var(--accent);
+    }
+    [data-theme="dark"] .color-swatch.selected {
       border-color: var(--green);
-      box-shadow: 0 0 0 2px rgba(46, 230, 107, 0.35);
     }
     .text-muted { color: var(--text-muted); }
-    .small { font-size: 13px; }
-    .xs { font-size: 12px; }
+    .small { font-size: 14px; font-weight: 400; }
+    .xs { font-size: 12px; font-weight: 500; }
     .mt-1 { margin-top: 6px; }
     .mt-2 { margin-top: 12px; }
     .mb-1 { margin-bottom: 6px; }
-    .mb-2 { margin-bottom: 12px; }
+    .mb-2 { margin-bottom: 10px; }
     .notice-toast {
       position: fixed;
-      left: 14px;
-      right: 14px;
+      left: 22px;
+      right: 22px;
       bottom: calc(92px + env(safe-area-inset-bottom, 0px));
       max-width: 492px;
       margin: 0 auto;
-      background: rgba(16, 26, 20, 0.96);
-      border: 1px solid rgba(46, 230, 107, 0.45);
+      background: var(--toast-bg);
+      border: 1.5px solid var(--toast-border);
       color: var(--text);
-      border-radius: 16px;
-      padding: 12px 14px;
-      font-size: 13px;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14px;
       line-height: 1.4;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      box-shadow: none;
       z-index: 260;
       display: none;
       align-items: flex-start;
@@ -793,8 +1017,8 @@
       display: flex;
     }
     .notice-toast.warn {
-      background: rgba(34, 24, 12, 0.97);
-      border-color: rgba(245, 158, 11, 0.55);
+      background: var(--toast-warn-bg);
+      border-color: var(--toast-warn-border);
     }
   </style>
 </head>
@@ -808,8 +1032,8 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-circle-btn" onclick="openMorningModal()" title="Empieza tu día">☀️</button>
-      <button class="icon-circle-btn" onclick="openEveningModal()" title="Cierra tu día">🌙</button>
+      <button class="icon-circle-btn active" id="btn-theme-light" onclick="setAppTheme('light')" title="Tema claro" aria-label="Tema claro">☀️</button>
+      <button class="icon-circle-btn" id="btn-theme-dark" onclick="setAppTheme('dark')" title="Tema oscuro" aria-label="Tema oscuro">🌙</button>
     </div>
   </header>
 
@@ -854,7 +1078,40 @@
 
   const STORAGE_KEY = 'en_control_finanzas_v1';
   const LEGACY_STORAGE_KEY = 'jf_finanzas_personal_v1';
+  const THEME_STORAGE_KEY = 'soldo_theme_v1';
   const STATE_VERSION = 1;
+
+  function applyThemeToDOM(theme) {
+    const mode = theme === 'dark' ? 'dark' : 'light';
+    if (document.documentElement && document.documentElement.setAttribute) {
+      document.documentElement.setAttribute('data-theme', mode);
+    }
+    const metaTheme = document.getElementById('meta-theme-color');
+    const metaScheme = document.getElementById('meta-color-scheme');
+    const metaStatus = document.getElementById('meta-status-bar');
+    if (metaTheme && metaTheme.setAttribute) metaTheme.setAttribute('content', mode === 'dark' ? '#07090d' : '#F4F5F9');
+    if (metaScheme && metaScheme.setAttribute) metaScheme.setAttribute('content', mode);
+    if (metaStatus && metaStatus.setAttribute) metaStatus.setAttribute('content', mode === 'dark' ? 'black-translucent' : 'default');
+    const btnLight = document.getElementById('btn-theme-light');
+    const btnDark = document.getElementById('btn-theme-dark');
+    if (btnLight && btnLight.classList) btnLight.classList.toggle('active', mode === 'light');
+    if (btnDark && btnDark.classList) btnDark.classList.toggle('active', mode === 'dark');
+  }
+
+  window.setAppTheme = function(theme) {
+    const mode = theme === 'dark' ? 'dark' : 'light';
+    try { localStorage.setItem(THEME_STORAGE_KEY, mode); } catch (e) {}
+    applyThemeToDOM(mode);
+  };
+
+  (function initTheme() {
+    let saved = 'light';
+    try {
+      const raw = localStorage.getItem(THEME_STORAGE_KEY);
+      if (raw === 'dark' || raw === 'light') saved = raw;
+    } catch (e) {}
+    applyThemeToDOM(saved);
+  })();
 
   const CARD_GRADIENTS = [
     { id: 'esmeralda', nombre: 'Esmeralda', css: 'linear-gradient(135deg, #0b3b24 0%, #166534 55%, #071f13 100%)' },
@@ -875,7 +1132,7 @@
 
   function renderGenericChipSVG() {
     return `
-      <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true" style="display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));">
+      <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true" style="display:block;">
         <defs>
           <linearGradient id="chipG" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="#f3d678"/>
@@ -887,6 +1144,50 @@
         <path d="M1 11 H14 M1 21 H14 M28 11 H41 M28 21 H41 M14 1 V31 M28 1 V31 M14 16 H28" stroke="rgba(40,28,5,0.55)" stroke-width="1.2" fill="none"/>
       </svg>
     `;
+  }
+
+  function renderRowIcon(kind, toneOverride) {
+    const map = {
+      tarjeta: {
+        tone: 'lavender',
+        svg: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>'
+      },
+      servicio: {
+        tone: 'peach',
+        svg: '<path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z"/>'
+      },
+      semanal: {
+        tone: 'rose',
+        svg: '<path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5Z"/><path d="M9.5 21.5v-6h5v6"/>'
+      },
+      msi: {
+        tone: 'lavender',
+        svg: '<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18M8 14h3M13 14h3"/>'
+      },
+      gasto: {
+        tone: 'rose',
+        svg: '<path d="M6 7.5h12l-1 12.5H7L6 7.5Z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/>'
+      },
+      ingreso_confirmado: {
+        tone: 'mint',
+        svg: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/>'
+      },
+      pago_obligacion: {
+        tone: 'mint',
+        svg: '<circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.5 2.5 5.3-5.3"/>'
+      },
+      retiro: {
+        tone: 'peach',
+        svg: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'
+      },
+      quincena: {
+        tone: 'mint',
+        svg: '<rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M9.5 14.5l1.8 1.8 3.5-3.6"/>'
+      }
+    };
+    const item = map[kind] || map.tarjeta;
+    const tone = toneOverride || item.tone;
+    return `<span class="row-ico ${tone}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.svg}</svg></span>`;
   }
 
   // =========================================================
@@ -954,6 +1255,18 @@
     const sign = num < 0 ? '-' : '';
     const abs = Math.abs(num);
     return `${sign}$${abs.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  }
+
+  function formatMoneyAmount(val) {
+    if (val === null || val === undefined || isNaN(val)) return 'Por capturar';
+    const num = Number(val);
+    const sign = num < 0 ? '-' : '';
+    const abs = Math.abs(num);
+    const hasDecimals = Math.abs(abs - Math.trunc(abs)) > 0.001;
+    return `${sign}$${abs.toLocaleString('es-MX', {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2
+    })}`;
   }
 
   function formatDateMX(iso) {
@@ -3112,8 +3425,8 @@
     const o1 = round2(c1 * (1 - p1 / 100));
     const o2 = round2(c2 * (1 - p2 / 100));
     const o3 = round2(c3 * (1 - p3 / 100));
-    const ring1Color = isDeficit ? '#ef4444' : '#2ee66b';
-    const ring1Track = isDeficit ? '#2f1417' : '#112c1b';
+    const ring1Color = isDeficit ? 'var(--red)' : 'var(--green)';
+    const ring1Track = isDeficit ? 'var(--red-bg)' : 'var(--ring-track-1)';
 
     return `
       <svg width="126" height="126" viewBox="0 0 132 132" aria-label="Anillos de control">
@@ -3122,12 +3435,12 @@
         <circle cx="66" cy="66" r="56" fill="none" stroke="${ring1Color}" stroke-width="11"
           stroke-linecap="round" stroke-dasharray="${c1}" stroke-dashoffset="${o1}" transform="rotate(-90 66 66)"/>
         <!-- Anillo medio: Pagos cubiertos -->
-        <circle cx="66" cy="66" r="41" fill="none" stroke="#0d2b2b" stroke-width="11"/>
-        <circle cx="66" cy="66" r="41" fill="none" stroke="#25e6d2" stroke-width="11"
+        <circle cx="66" cy="66" r="41" fill="none" stroke="var(--ring-track-2)" stroke-width="11"/>
+        <circle cx="66" cy="66" r="41" fill="none" stroke="var(--cyan)" stroke-width="11"
           stroke-linecap="round" stroke-dasharray="${c2}" stroke-dashoffset="${o2}" transform="rotate(-90 66 66)"/>
         <!-- Anillo interior: Extra a deuda / Meta -->
-        <circle cx="66" cy="66" r="26" fill="none" stroke="#2d111d" stroke-width="11"/>
-        <circle cx="66" cy="66" r="26" fill="none" stroke="#f43f5e" stroke-width="11"
+        <circle cx="66" cy="66" r="26" fill="none" stroke="var(--ring-track-3)" stroke-width="11"/>
+        <circle cx="66" cy="66" r="26" fill="none" stroke="var(--pink)" stroke-width="11"
           stroke-linecap="round" stroke-dasharray="${c3}" stroke-dashoffset="${o3}" transform="rotate(-90 66 66)"/>
       </svg>
     `;
@@ -3282,9 +3595,9 @@
 
         <div class="btn-row">
           <button class="btn primary" onclick="openExpenseModal()">⊕ Anotar gasto</button>
-          <button class="btn blue" onclick="openPasteShortcutModal()">📋 Pegar registro</button>
+          <button class="btn lavender" onclick="openPasteShortcutModal()">📋 Pegar registro</button>
         </div>
-        <button class="btn block mt-1" style="border-color:rgba(37,230,210,0.4);color:#67e8f9;" onclick="openPaymentAdvisorModal()">🧭 ¿Con qué pago?</button>
+        <button class="btn lavender block mt-1" onclick="openPaymentAdvisorModal()">🧭 ¿Con qué pago?</button>
         <div class="btn-row mt-1">
           <button class="btn sm" onclick="openBalanceModal()">Actualizar saldo</button>
           <button class="btn sm" onclick="openEditObligationModal('tarjeta', null)">+ Agregar tarjeta</button>
@@ -3343,7 +3656,7 @@
         </details>
       </div>
 
-      <div class="card compact" style="border-color: rgba(245, 158, 11, 0.25);">
+      <div class="card compact">
         <div class="card-header">
           <h2 class="card-title">4. Fuera del horizonte</h2>
           <span class="pill ${plan.regla4FueraHorizonte.length > 0 ? 'amber' : ''}">${plan.regla4FueraHorizonte.length}</span>
@@ -3358,13 +3671,13 @@
             ${plan.regla4FueraHorizonte.map(ob => `
               <div class="fitness-row">
                 <div class="fitness-row-left">
-                  <span class="fitness-ico ${ob.kind}">${ob.kind === 'tarjeta' ? '💳' : (ob.kind === 'servicio' ? '⚡' : '🏠')}</span>
+                  ${renderRowIcon(ob.kind)}
                   <div>
                     <div class="item-title">${esc(ob.nombre)}</div>
                     <div class="xs text-muted">Vence ${formatDateMX(ob.fechaLimite)}</div>
                   </div>
                 </div>
-                <div class="nums" style="font-weight:700;">${ob.missingAmount ? 'Por capturar' : formatMXN(ob.importe)}</div>
+                <div class="card-figure nums">${ob.missingAmount ? 'Por capturar' : formatMXN(ob.importe)}</div>
               </div>
             `).join('')}
           `
@@ -3378,7 +3691,6 @@
       return '<div class="small text-muted">Sin pagos pendientes dentro del horizonte. Toca "Agregar tarjeta" o entra a <strong>Pagos</strong> para capturar tus compromisos.</div>';
     }
     return plan.timelineConSemaforo.map(ob => {
-      const ico = ob.kind === 'tarjeta' ? '💳' : (ob.kind === 'servicio' ? '⚡' : '🏠');
       const daysLeft = ob.fechaLimite ? diffDaysISO(plan.todayISO, ob.fechaLimite) : null;
       const dueTxt = daysLeft === null
         ? 'Sin fecha límite'
@@ -3389,7 +3701,7 @@
       return `
         <div class="fitness-row">
           <div class="fitness-row-left" onclick="openEditObligationModal('${ob.kind}','${ob.id}')" style="cursor:pointer;flex:1;">
-            <span class="fitness-ico ${ob.kind}">${ico}</span>
+            ${renderRowIcon(ob.kind)}
             <div style="min-width:0;">
               <div class="item-title" style="display:flex;align-items:center;gap:6px;">
                 <span class="dot ${ob.semaforo}"></span>
@@ -3403,7 +3715,7 @@
           </div>
           <div style="text-align:right;display:flex;align-items:center;gap:8px;">
             <div>
-              <div class="nums" style="font-weight:700;">${ob.missingAmount ? 'Capturar' : formatMXNShort(ob.importe)}</div>
+              <div class="card-figure nums">${ob.missingAmount ? 'Capturar' : formatMXNShort(ob.importe)}</div>
               <div class="xs text-muted nums">Proy ${formatMXNShort(ob.saldoDespues)}</div>
             </div>
             <button class="btn sm primary" onclick="openMarkPaidModal('${ob.kind}','${ob.id}')">Pagar</button>
@@ -3472,14 +3784,17 @@
             return `
               <div class="item-row">
                 <div class="item-top">
-                  <div>
-                    <div class="item-title">${esc(m.descripcion || m.tipo)}</div>
-                    <div class="item-sub">
-                      ${formatDateMX(m.fecha)} · ${medioLabel}${cardName ? ` (${esc(cardName)})` : ''}
-                      ${m.corteDestino ? ` · Corte: ${m.corteDestino === 'actual' ? 'Actual' : 'Siguiente'}` : ''}
+                  <div class="item-left">
+                    ${renderRowIcon(m.tipo === 'ingreso_confirmado' ? 'ingreso_confirmado' : (m.tipo === 'pago_obligacion' ? 'pago_obligacion' : (m.tipo === 'retiro' ? 'retiro' : (m.medioPago === 'credito' ? 'tarjeta' : 'gasto'))))}
+                    <div>
+                      <div class="item-title">${esc(m.descripcion || m.tipo)}</div>
+                      <div class="item-sub">
+                        ${formatDateMX(m.fecha)} · ${medioLabel}${cardName ? ` (${esc(cardName)})` : ''}
+                        ${m.corteDestino ? ` · Corte: ${m.corteDestino === 'actual' ? 'Actual' : 'Siguiente'}` : ''}
+                      </div>
                     </div>
                   </div>
-                  <div class="nums" style="font-weight:700; ${m.tipo === 'ingreso_confirmado' ? 'color:#4ade80;' : ''}">
+                  <div class="card-figure nums ${m.tipo === 'ingreso_confirmado' ? 'text-green' : ''}">
                     ${m.tipo === 'ingreso_confirmado' ? '+' : '-'}${formatMXN(m.monto)}
                   </div>
                 </div>
@@ -3713,6 +4028,11 @@
     const msiInfo = getCardMsiSummary(state, t.id);
     const pniVal = toNumOrNull(t.pagoNoIntereses);
     const deudaVal = toNumOrNull(t.saldoActual);
+    const limVal = toNumOrNull(t.limiteCredito);
+    const hasLim = limVal !== null && limVal > 0;
+    const usadoNum = deudaVal !== null ? Math.max(0, deudaVal) : null;
+    const dispNum = hasLim ? round2(Math.max(0, limVal - (usadoNum ?? 0))) : null;
+    const pctUsed = hasLim ? Math.min(100, Math.max(0, Math.round(((usadoNum ?? 0) / limVal) * 100))) : 0;
     const grad = getCardGradient(t, idx);
     const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
     const hist = Array.isArray(t.historial) ? t.historial : [];
@@ -3725,8 +4045,43 @@
           : (lastPaidEntry.pagoNoIntereses ?? 0))
       : null;
 
+    const todayISO = localTodayISO();
+    const daysLeft = t.fechaLimite ? diffDaysISO(todayISO, t.fechaLimite) : null;
+    let duePillHtml = '';
+    if (t.pagado) {
+      duePillHtml = '<span class="pill green">Pagado</span>';
+    } else if (sinDeuda) {
+      duePillHtml = '<span class="pill green">No hay deuda</span>';
+    } else if (daysLeft === null) {
+      duePillHtml = '<span class="pill amber">Sin fecha de pago</span>';
+    } else if (daysLeft < 0) {
+      const absD = Math.abs(daysLeft);
+      duePillHtml = `<span class="pill red">Venció hace ${absD} ${absD === 1 ? 'día' : 'días'}</span>`;
+    } else if (daysLeft === 0) {
+      duePillHtml = '<span class="pill red">Vence en 0 días (hoy)</span>';
+    } else {
+      duePillHtml = `<span class="pill ${daysLeft <= 3 ? 'amber' : 'green'}">Vence en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}</span>`;
+    }
+
+    let lastCardDateISO = t.updatedAt || t.actualizadoAt || t.fechaPago || null;
+    if (!lastCardDateISO && Array.isArray(state.movimientos)) {
+      for (let i = state.movimientos.length - 1; i >= 0; i--) {
+        const m = state.movimientos[i];
+        if (m && (m.tarjetaId === t.id || (m.obligacionTipo === 'tarjeta' && m.obligacionId === t.id))) {
+          lastCardDateISO = m.fecha || (m.createdAt ? m.createdAt.slice(0, 10) : null);
+          if (lastCardDateISO) break;
+        }
+      }
+    }
+    if (!lastCardDateISO && lastPaidEntry && lastPaidEntry.fechaPago) {
+      lastCardDateISO = lastPaidEntry.fechaPago;
+    }
+
+    const corteTxt = t.fechaCorte ? formatDateMX(t.fechaCorte) : 'Sin fecha';
+    const pagarAntesTxt = t.fechaLimite ? formatDateMX(t.fechaLimite) : 'Sin fecha';
+
     openModal(t.nombre || 'Detalle de tarjeta', `
-      <div class="cc-card" style="background:${grad.css}; min-height:132px; margin-bottom:14px; cursor:default;">
+      <div class="cc-card" style="background:${grad.css}; min-height:136px; height:auto; margin-bottom:10px; cursor:default;">
         <div class="cc-top">
           <div class="cc-name">${esc(t.nombre)}</div>
           <span class="cc-badge ${(t.pagado || sinDeuda) ? 'ok' : 'pend'}">${t.pagado ? 'Pagado: Sí' : (sinDeuda ? 'No hay deuda' : 'Pagado: No')}</span>
@@ -3734,55 +4089,93 @@
         <div class="cc-bottom" style="margin-top:16px;">
           <div>
             <div class="cc-debt-lbl">Deuda total</div>
-            <div class="cc-debt-val nums" style="font-size:26px;">${deudaVal === null ? 'Por capturar' : formatMXN(deudaVal)}</div>
+            <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXN(deudaVal)}</div>
           </div>
           ${renderGenericChipSVG()}
         </div>
       </div>
 
-      <div class="card compact">
-        <div class="kv-list small">
-          <div class="kv-row"><span class="k">Pago para no generar intereses:</span><strong class="nums text-amber">${pniVal === null ? 'Por capturar' : formatMXN(pniVal)}</strong></div>
-          <div class="kv-row"><span class="k">Fecha de corte:</span><strong>${t.fechaCorte ? formatDateMX(t.fechaCorte) : 'Sin fecha'}</strong></div>
-          <div class="kv-row"><span class="k">Fecha de pago:</span><strong>${t.fechaLimite ? formatDateMX(t.fechaLimite) : 'Sin fecha'}</strong></div>
-          <div class="kv-row"><span class="k">Periodo:</span><span>${t.periodoInicio ? formatDateShortMX(t.periodoInicio) : '—'} a ${t.periodoFin ? formatDateShortMX(t.periodoFin) : '—'}</span></div>
-          <div class="kv-row"><span class="k">Pagado:</span><strong>${t.pagado ? 'Sí' : 'No'}</strong></div>
-          <div class="kv-row"><span class="k">Observaciones:</span><span>${t.observaciones ? esc(t.observaciones) : (pniVal === 0 ? 'No hay deuda' : '—')}</span></div>
-        </div>
-
-        ${lastPaidEntry ? `
-          <div class="alert-box green small mt-2">
-            <div>Último pago: ${lastPaidEntry.fechaPago ? formatDateMX(lastPaidEntry.fechaPago) : 'Sin fecha'}, periodo ${lastPaidEntry.fechaLimite ? formatDateMX(lastPaidEntry.fechaLimite) : 'Sin fecha'}, <span class="nums">${formatMXN(lastPaidMonto)}</span></div>
-            <button type="button" class="btn sm mt-1" onclick="undoLastCardPayment('${t.id}')">Deshacer último pago</button>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div class="detail-meta">Corte del <strong>${esc(corteTxt)}</strong></div>
+            <div class="detail-meta">Pagar antes del <strong>${esc(pagarAntesTxt)}</strong></div>
+            <div class="mt-1">${duePillHtml}</div>
           </div>
-        ` : ''}
+          <div style="text-align:right;">
+            <div class="label-muted">Monto a pagar</div>
+            <div class="card-figure nums mt-1">${pniVal === null ? 'Por capturar' : formatMXN(pniVal)}</div>
+          </div>
+        </div>
+      </div>
 
+      <div class="btn-row" style="margin-bottom:10px;">
+        ${!t.pagado
+          ? `<button class="btn violet" onclick="openMarkPaidModal('tarjeta','${t.id}')">Marcar como pagado</button>`
+          : `<button class="btn lavender" onclick="unmarkPaid('tarjeta','${t.id}'); closeModal();">Desmarcar</button>`
+        }
+        <button class="btn lavender" onclick="openEditObligationModal('tarjeta','${t.id}')">Editar</button>
+      </div>
+
+      ${lastPaidEntry ? `
+        <div class="alert-box green small">
+          <div>Último pago: ${lastPaidEntry.fechaPago ? formatDateMX(lastPaidEntry.fechaPago) : 'Sin fecha'}, periodo ${lastPaidEntry.fechaLimite ? formatDateMX(lastPaidEntry.fechaLimite) : 'Sin fecha'}, <span class="nums">${formatMXN(lastPaidMonto)}</span></div>
+          <button type="button" class="btn sm lavender mt-1" onclick="undoLastCardPayment('${t.id}')">Deshacer último pago</button>
+        </div>
+      ` : ''}
+
+      <div class="card">
+        <div class="label-muted mb-1">Crédito usado / Disponible</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+          <div>
+            <div class="label-muted">Usado</div>
+            <div class="card-figure nums">${usadoNum === null ? 'Por capturar' : formatMXN(usadoNum)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="label-muted">Disponible</div>
+            <div class="card-figure nums text-green">${hasLim ? formatMXN(dispNum) : '—'}</div>
+          </div>
+        </div>
+        ${hasLim ? `
+          <div class="progress-track mt-2">
+            <div class="progress-fill" style="width:${pctUsed}%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
+            <span class="label-muted nums">${pctUsed}% de ${formatMoneyAmount(limVal)}</span>
+            ${lastCardDateISO ? `<span class="label-muted">Actualizado ${esc(formatDateMX(lastCardDateISO))}</span>` : ''}
+          </div>
+        ` : `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;" class="mt-2">
+            <button type="button" class="btn sm lavender" onclick="openEditObligationModal('tarjeta','${t.id}')">Captura el límite</button>
+            ${lastCardDateISO ? `<span class="label-muted">Actualizado ${esc(formatDateMX(lastCardDateISO))}</span>` : ''}
+          </div>
+        `}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span class="label-muted">Límite de crédito</span>
+          <strong class="card-figure nums">${hasLim ? formatMXN(limVal) : 'Por capturar'}</strong>
+        </div>
         <details class="mt-2">
-          <summary>Más datos (mínimo, tasa, límite, MSI, historial) ▾</summary>
+          <summary>Más datos (periodo, observaciones, mínimo, tasa, MSI, historial) ▾</summary>
           <div class="kv-list small mt-1">
+            <div class="kv-row"><span class="k">Periodo:</span><span>${t.periodoInicio ? formatDateShortMX(t.periodoInicio) : '—'} a ${t.periodoFin ? formatDateShortMX(t.periodoFin) : '—'}</span></div>
+            <div class="kv-row"><span class="k">Observaciones:</span><span>${t.observaciones ? esc(t.observaciones) : (pniVal === 0 ? 'No hay deuda' : '—')}</span></div>
             <div class="kv-row"><span class="k">Pago mínimo:</span><span class="nums">${formatMXN(t.pagoMinimo)}</span></div>
             <div class="kv-row"><span class="k">Tasa anual:</span><span>${t.tasaAnual !== null && t.tasaAnual !== '' ? `${t.tasaAnual}%` : 'Sin capturar'}</span></div>
-            <div class="kv-row"><span class="k">Límite de crédito:</span><span class="nums">${formatMXN(t.limiteCredito)}</span></div>
             <div class="kv-row"><span class="k">MSI activos:</span><span class="nums">${msiInfo.active.length} (${formatMXN(msiInfo.totalMensual)}/mes)</span></div>
-            ${t.historial && t.historial.length > 0 ? `
-              <div class="xs text-muted mt-1"><strong>Historial (${t.historial.length} periodos):</strong>
-                ${t.historial.slice(-4).reverse().map(h => `<br>• Pago ${formatDateShortMX(h.fechaLimite)}: ${formatMXN(h.pagoNoIntereses)} (${h.pagado ? 'Pagado' : 'No pagado'})`).join('')}
+            ${hist.length > 0 ? `
+              <div class="xs text-muted mt-1"><strong>Historial (${hist.length} periodos):</strong>
+                ${hist.slice(-4).reverse().map(h => `<br>• Pago ${formatDateShortMX(h.fechaLimite)}: ${formatMXN(h.pagoNoIntereses)} (${h.pagado ? 'Pagado' : 'No pagado'})`).join('')}
               </div>
             ` : ''}
           </div>
+          <div class="btn-row mt-2">
+            <button class="btn sm" onclick="advanceNewPeriod('tarjeta','${t.id}'); closeModal();">Nuevo periodo</button>
+            <button class="btn sm danger" onclick="deleteObligation('tarjeta','${t.id}')">Borrar tarjeta</button>
+          </div>
         </details>
-      </div>
-
-      <div class="btn-row">
-        ${!t.pagado
-          ? `<button class="btn primary" onclick="openMarkPaidModal('tarjeta','${t.id}')">Marcar pagada</button>`
-          : `<button class="btn" onclick="unmarkPaid('tarjeta','${t.id}'); closeModal();">Desmarcar</button>`
-        }
-        <button class="btn blue" onclick="openEditObligationModal('tarjeta','${t.id}')">Editar</button>
-      </div>
-      <div class="btn-row mt-1">
-        <button class="btn sm" onclick="advanceNewPeriod('tarjeta','${t.id}'); closeModal();">Nuevo periodo</button>
-        <button class="btn sm danger" onclick="deleteObligation('tarjeta','${t.id}')">Borrar tarjeta</button>
       </div>
     `);
   };
@@ -3799,24 +4192,27 @@
         : sorted.map(s => `
             <div class="item-row ${s.pagado ? 'paid' : ''}">
               <div class="item-top">
-                <div>
-                  <div class="item-title">${esc(s.nombre)} ${s.pagado ? '<span class="pill green">Pagado</span>' : '<span class="pill amber">Pendiente</span>'}</div>
-                  <div class="item-sub">
-                    Periodo: ${s.periodoInicio ? formatDateShortMX(s.periodoInicio) : '—'} a ${s.periodoFin ? formatDateShortMX(s.periodoFin) : '—'}
-                    · Corte: ${s.fechaCorte ? formatDateShortMX(s.fechaCorte) : '—'}
-                    · Pago: <strong>${s.fechaLimite ? formatDateShortMX(s.fechaLimite) : 'Sin fecha'}</strong>
+                <div class="item-left">
+                  ${renderRowIcon('servicio')}
+                  <div>
+                    <div class="item-title">${esc(s.nombre)} ${s.pagado ? '<span class="pill green">Pagado</span>' : '<span class="pill amber">Pendiente</span>'}</div>
+                    <div class="item-sub">
+                      Periodo: ${s.periodoInicio ? formatDateShortMX(s.periodoInicio) : '—'} a ${s.periodoFin ? formatDateShortMX(s.periodoFin) : '—'}
+                      · Corte: ${s.fechaCorte ? formatDateShortMX(s.fechaCorte) : '—'}
+                      · Pago: <strong>${s.fechaLimite ? formatDateShortMX(s.fechaLimite) : 'Sin fecha'}</strong>
+                    </div>
+                    ${s.observaciones ? `<div class="xs text-muted mt-1">${esc(s.observaciones)}</div>` : ''}
                   </div>
-                  ${s.observaciones ? `<div class="xs text-muted mt-1">${esc(s.observaciones)}</div>` : ''}
                 </div>
-                <div class="nums" style="font-weight:700;">${s.importe === null ? 'Por capturar' : formatMXN(s.importe)}</div>
+                <div class="card-figure nums">${s.importe === null ? 'Por capturar' : formatMXN(s.importe)}</div>
               </div>
               <div class="item-actions">
                 ${!s.pagado
                   ? `<button class="btn sm primary" onclick="openMarkPaidModal('servicio','${s.id}')">Marcar pagado</button>`
                   : `<button class="btn sm" onclick="unmarkPaid('servicio','${s.id}')">Desmarcar</button>`
                 }
-                <button class="btn sm" onclick="openEditObligationModal('servicio','${s.id}')">Editar</button>
-                <button class="btn sm blue" onclick="advanceNewPeriod('servicio','${s.id}')">Nuevo periodo</button>
+                <button class="btn sm lavender" onclick="openEditObligationModal('servicio','${s.id}')">Editar</button>
+                <button class="btn sm" onclick="advanceNewPeriod('servicio','${s.id}')">Nuevo periodo</button>
               </div>
             </div>
           `).join('')
@@ -3838,24 +4234,27 @@
             return `
               <div class="item-row ${w.pagado ? 'paid' : ''}">
                 <div class="item-top">
-                  <div>
-                    <div class="item-title">${esc(w.nombre)} ${w.pagado ? '<span class="pill green">Pagado</span>' : '<span class="pill amber">Pendiente</span>'}</div>
-                    <div class="item-sub">
-                      Periodo: ${w.periodoInicio ? formatDateShortMX(w.periodoInicio) : '—'} a ${w.periodoFin ? formatDateShortMX(w.periodoFin) : '—'}
-                      ${w.fechaCorte ? ` · Corte: ${formatDateShortMX(w.fechaCorte)}` : ''}
-                      · Pago (Sábado): <strong>${w.fechaLimite ? formatDateShortMX(w.fechaLimite) : 'Sin fecha'}</strong>
+                  <div class="item-left">
+                    ${renderRowIcon('semanal')}
+                    <div>
+                      <div class="item-title">${esc(w.nombre)} ${w.pagado ? '<span class="pill green">Pagado</span>' : '<span class="pill amber">Pendiente</span>'}</div>
+                      <div class="item-sub">
+                        Periodo: ${w.periodoInicio ? formatDateShortMX(w.periodoInicio) : '—'} a ${w.periodoFin ? formatDateShortMX(w.periodoFin) : '—'}
+                        ${w.fechaCorte ? ` · Corte: ${formatDateShortMX(w.fechaCorte)}` : ''}
+                        · Pago (Sábado): <strong>${w.fechaLimite ? formatDateShortMX(w.fechaLimite) : 'Sin fecha'}</strong>
+                      </div>
+                      ${w.observaciones ? `<div class="xs text-muted mt-1">${esc(w.observaciones)}</div>` : ''}
                     </div>
-                    ${w.observaciones ? `<div class="xs text-muted mt-1">${esc(w.observaciones)}</div>` : ''}
                   </div>
-                  <div class="nums" style="font-weight:700;">${imp === null ? 'Por capturar' : formatMXN(imp)}</div>
+                  <div class="card-figure nums">${imp === null ? 'Por capturar' : formatMXN(imp)}</div>
                 </div>
                 <div class="item-actions">
                   ${!w.pagado
                     ? `<button class="btn sm primary" onclick="openMarkPaidModal('semanal','${w.id}')">Marcar pagado</button>`
                     : `<button class="btn sm" onclick="unmarkPaid('semanal','${w.id}')">Desmarcar</button>`
                   }
-                  <button class="btn sm" onclick="openEditObligationModal('semanal','${w.id}')">Editar</button>
-                  <button class="btn sm blue" onclick="advanceNewPeriod('semanal','${w.id}')">Siguiente sábado</button>
+                  <button class="btn sm lavender" onclick="openEditObligationModal('semanal','${w.id}')">Editar</button>
+                  <button class="btn sm" onclick="advanceNewPeriod('semanal','${w.id}')">Siguiente sábado</button>
                 </div>
               </div>
             `;
@@ -3885,20 +4284,23 @@
             return `
               <div class="item-row ${rest <= 0 ? 'paid' : ''}">
                 <div class="item-top">
-                  <div>
-                    <div class="item-title">${esc(m.descripcion)}</div>
-                    <div class="item-sub">${card ? esc(card.nombre) : 'Tarjeta eliminada'} · ${rest} de ${totM} meses restantes</div>
-                    ${m.observaciones ? `<div class="xs text-muted mt-1">${esc(m.observaciones)}</div>` : ''}
+                  <div class="item-left">
+                    ${renderRowIcon('msi', rest <= 0 ? 'mint' : 'lavender')}
+                    <div>
+                      <div class="item-title">${esc(m.descripcion)}</div>
+                      <div class="item-sub">${card ? esc(card.nombre) : 'Tarjeta eliminada'} · ${rest} de ${totM} meses restantes</div>
+                      ${m.observaciones ? `<div class="xs text-muted mt-1">${esc(m.observaciones)}</div>` : ''}
+                    </div>
                   </div>
                   <div style="text-align:right;">
-                    <div class="nums" style="font-weight:700;">${formatMXN(m.mensualidad)}/mes</div>
+                    <div class="card-figure nums">${formatMXN(m.mensualidad)}/mes</div>
                     <div class="xs text-muted nums">Total: ${formatMXNShort(m.montoTotal)}</div>
                   </div>
                 </div>
                 <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
                 <div class="item-actions">
                   ${rest > 0 ? `<button class="btn sm primary" onclick="decrementMsi('${m.id}')">Contar 1 mes cobrado</button>` : '<span class="pill green">Liquidado</span>'}
-                  <button class="btn sm" onclick="openMsiModal('${m.id}')">Editar</button>
+                  <button class="btn sm lavender" onclick="openMsiModal('${m.id}')">Editar</button>
                 </div>
               </div>
             `;
@@ -4013,14 +4415,17 @@
               return `
                 <div class="item-row">
                   <div class="item-top">
-                    <div>
-                      <div class="item-title">#${idx + 1} · ${esc(t.nombre)}</div>
-                      <div class="item-sub">
-                        Tasa anual: ${t.tasaAnual !== null && t.tasaAnual !== '' ? `${t.tasaAnual}%` : 'Sin capturar'}
-                        · MSI: ${msiInfo.active.length} (${formatMXNShort(msiInfo.totalMensual)}/mes)
+                    <div class="item-left">
+                      ${renderRowIcon('tarjeta', idx === 0 ? 'rose' : 'lavender')}
+                      <div>
+                        <div class="item-title">#${idx + 1} · ${esc(t.nombre)}</div>
+                        <div class="item-sub">
+                          Tasa anual: ${t.tasaAnual !== null && t.tasaAnual !== '' ? `${t.tasaAnual}%` : 'Sin capturar'}
+                          · MSI: ${msiInfo.active.length} (${formatMXNShort(msiInfo.totalMensual)}/mes)
+                        </div>
                       </div>
                     </div>
-                    <div class="nums" style="font-weight:700;">${t.saldoActual === null ? '—' : formatMXN(t.saldoActual)}</div>
+                    <div class="card-figure nums">${t.saldoActual === null ? '—' : formatMXN(t.saldoActual)}</div>
                   </div>
                 </div>
               `;
@@ -4065,15 +4470,19 @@
         ${quincenasVisibles.map(p => {
           const pillCls = p.estadoVisual === 'confirmado' ? 'green' : (p.estadoVisual === 'retrasado' ? 'red' : (p.estadoVisual === 'hoy_pendiente' ? 'blue' : 'amber'));
           const label = p.estadoVisual === 'confirmado' ? 'Confirmado' : (p.estadoVisual === 'retrasado' ? `Retrasado ${p.diasRetraso}d` : (p.estadoVisual === 'hoy_pendiente' ? 'Previsto hoy' : 'Previsto'));
+          const icoTone = p.estadoVisual === 'confirmado' ? 'mint' : (p.estadoVisual === 'retrasado' ? 'rose' : 'peach');
           return `
             <div class="item-row">
               <div class="item-top">
-                <div>
-                  <div class="item-title">${formatDateMX(p.fechaEsperada)} <span class="pill ${pillCls}">${label}</span></div>
-                  <div class="item-sub">
-                    ${p.estado === 'confirmado'
-                      ? `Recibido el ${formatDateShortMX(p.fechaConfirmacion)}: ${formatMXN(p.montoReal)}`
-                      : `Monto previsto: ${formatMXN(p.montoPrevisto)}`}
+                <div class="item-left">
+                  ${renderRowIcon('quincena', icoTone)}
+                  <div>
+                    <div class="item-title">${formatDateMX(p.fechaEsperada)} <span class="pill ${pillCls}">${label}</span></div>
+                    <div class="item-sub">
+                      ${p.estado === 'confirmado'
+                        ? `Recibido el ${formatDateShortMX(p.fechaConfirmacion)}: ${formatMXN(p.montoReal)}`
+                        : `Monto previsto: ${formatMXN(p.montoPrevisto)}`}
+                    </div>
                   </div>
                 </div>
                 <div>
@@ -4142,7 +4551,7 @@
           ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 11 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v15 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v16 (100% local)</div>
     `;
   }
 
