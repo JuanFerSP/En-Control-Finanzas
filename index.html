@@ -1339,6 +1339,36 @@
     return new Date(year, month1to12, 0).getDate();
   }
 
+  function clampISODateToMonthEnd(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+    const trimmed = iso.trim();
+    if (!trimmed) return '';
+    const parts = trimmed.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const [y, m, d] = parts;
+    if (y < 1900 || m < 1 || m > 12 || d < 1) return '';
+    const maxD = daysInMonth(y, m);
+    const clampedD = Math.min(d, maxD);
+    return `${y}-${String(m).padStart(2, '0')}-${String(clampedD).padStart(2, '0')}`;
+  }
+
+  function resolveEffectiveCutoffISO(item, todayISO) {
+    if (!item) return '';
+    if (item.fechaCorte && String(item.fechaCorte).trim()) {
+      return clampISODateToMonthEnd(String(item.fechaCorte));
+    }
+    const dia = toNumOrNull(item.diaCorte);
+    if (dia !== null && dia >= 1 && dia <= 31) {
+      const ref = parseISODate(todayISO);
+      if (!ref) return '';
+      const y = ref.getFullYear();
+      const m = ref.getMonth() + 1;
+      const clampedD = Math.min(Math.trunc(dia), daysInMonth(y, m));
+      return `${y}-${String(m).padStart(2, '0')}-${String(clampedD).padStart(2, '0')}`;
+    }
+    return '';
+  }
+
   function formatMXN(val) {
     if (val === null || val === undefined || isNaN(val)) return 'Por capturar';
     const num = Number(val);
@@ -2694,6 +2724,126 @@
   }
 
   /**
+   * Elementos pendientes de capturar importe del periodo actual (tarjetas, servicios y pagos de sábado).
+   * - Nunca calcula ni sugiere el importe (no usa CAT, suma de compras ni promedios).
+   * - Con fecha de corte: entra cuando todayISO >= fechaCorte efectiva y el importe actual está vacío.
+   * - Sin fecha de corte: no entra por corte; entra desde 5 días antes de su fecha de pago (daysToDue <= 5).
+   * - Si el día de corte es 31 en un mes de 30 días o febrero, usa el último día de ese mes.
+   * - Aviso en Resumen: ámbar si a todos les quedan 4 días o más para la fecha de pago; rojo si a alguno le quedan 3 días o menos.
+   */
+  function collectPendingCaptures(st, todayISO = localTodayISO()) {
+    const candidates = [];
+
+    for (const t of (st.tarjetas || [])) {
+      if (!t || t.pagado) continue;
+      if (toNumOrNull(t.pagoNoIntereses) !== null) continue;
+      candidates.push({ kind: 'tarjeta', id: t.id, nombre: t.nombre || 'Tarjeta sin nombre', raw: t });
+    }
+
+    for (const s of (st.servicios || [])) {
+      if (!s || s.pagado) continue;
+      if (toNumOrNull(s.importe) !== null) continue;
+      candidates.push({ kind: 'servicio', id: s.id, nombre: s.nombre || 'Servicio sin nombre', raw: s });
+    }
+
+    for (const w of (st.semanales || [])) {
+      if (!w || w.pagado) continue;
+      const hasAmount = toNumOrNull(w.importePeriodo) !== null || toNumOrNull(w.importeBase) !== null;
+      if (hasAmount) continue;
+      candidates.push({ kind: 'semanal', id: w.id, nombre: w.nombre || 'Pago semanal', raw: w });
+    }
+
+    const items = [];
+    for (const cand of candidates) {
+      const obj = cand.raw;
+      const effectiveCorte = resolveEffectiveCutoffISO(obj, todayISO);
+      const effectiveLimite = obj.fechaLimite ? clampISODateToMonthEnd(String(obj.fechaLimite)) : '';
+      const daysToDue = effectiveLimite ? diffDaysISO(todayISO, effectiveLimite) : null;
+
+      let qualifies = false;
+      let motivo = '';
+      let daysSinceCorte = null;
+      let corteTexto = '';
+
+      if (effectiveCorte) {
+        if (todayISO >= effectiveCorte) {
+          qualifies = true;
+          motivo = 'corte';
+          daysSinceCorte = diffDaysISO(effectiveCorte, todayISO);
+          corteTexto = daysSinceCorte === 0
+            ? 'Corte hoy'
+            : `Corte hace ${daysSinceCorte} ${daysSinceCorte === 1 ? 'día' : 'días'}`;
+        }
+      } else if (effectiveLimite && daysToDue !== null && daysToDue <= 5) {
+        qualifies = true;
+        motivo = 'sin_corte_proximo_pago';
+        corteTexto = 'Sin fecha de corte';
+      }
+
+      if (!qualifies) continue;
+
+      let venceTexto = 'Sin fecha de pago';
+      if (effectiveLimite && daysToDue !== null) {
+        if (daysToDue > 0) {
+          venceTexto = `Vence en ${daysToDue} ${daysToDue === 1 ? 'día' : 'días'} (${formatDateMX(effectiveLimite)})`;
+        } else if (daysToDue === 0) {
+          venceTexto = `Vence en 0 días (${formatDateMX(effectiveLimite)})`;
+        } else {
+          const absD = Math.abs(daysToDue);
+          venceTexto = `Venció hace ${absD} ${absD === 1 ? 'día' : 'días'} (${formatDateMX(effectiveLimite)})`;
+        }
+      }
+
+      const isUrgentRed = daysToDue !== null && daysToDue <= 3;
+
+      items.push({
+        kind: cand.kind,
+        id: cand.id,
+        nombre: cand.nombre,
+        fechaCorteEfectiva: effectiveCorte,
+        fechaLimiteEfectiva: effectiveLimite,
+        daysSinceCorte,
+        daysToDue,
+        motivo,
+        corteTexto,
+        venceTexto,
+        urgency: isUrgentRed ? 'red' : 'amber'
+      });
+    }
+
+    items.sort((a, b) => {
+      const da = a.daysToDue !== null ? a.daysToDue : 9999;
+      const db = b.daysToDue !== null ? b.daysToDue : 9999;
+      if (da !== db) return da - db;
+      return a.nombre.localeCompare(b.nombre);
+    });
+
+    let alertLevel = null;
+    let alertMessage = '';
+    if (items.length > 0) {
+      const hasUrgent = items.some(x => x.daysToDue !== null && x.daysToDue <= 3);
+      alertLevel = hasUrgent ? 'red' : 'amber';
+      if (alertLevel === 'red') {
+        alertMessage = items.length === 1
+          ? `Urgente: "${items[0].nombre}" no tiene importe capturado y faltan 3 días o menos para su fecha de pago.`
+          : `Urgente: tienes ${items.length} pendientes de captura y al menos uno vence en 3 días o menos.`;
+      } else {
+        alertMessage = items.length === 1
+          ? `Pendiente de captura: ya llegó el corte de "${items[0].nombre}". Captura su importe real.`
+          : `Tienes ${items.length} compromisos pendientes de capturar importe.`;
+      }
+    }
+
+    return {
+      todayISO,
+      items,
+      count: items.length,
+      alertLevel,
+      alertMessage
+    };
+  }
+
+  /**
    * Simulación de ahorro mensual/quincenal para comparar Inteligente vs Agresivo y Fecha Propósito.
    */
   function computeDebtTimelineAndTarget(st, plan) {
@@ -3667,6 +3817,7 @@
       .filter(m => m.fecha === todayISO && m.tipo === 'gasto' && m.medioPago !== 'credito')
       .reduce((acc, m) => acc + Number(m.monto || 0), 0));
     const dailyUsage = computeDailyFreeUsage(state, todayISO);
+    const pendingCaptures = collectPendingCaptures(state, todayISO);
 
     // Porcentajes de los 3 anillos
     let pctLibre = 0;
@@ -3839,6 +3990,8 @@
         </button>
       </div>
 
+      ${renderPendingCapturesSection(pendingCaptures, { showAlert: true })}
+
       <div class="card">
         <div class="card-header">
           <div>
@@ -3904,6 +4057,37 @@
             `).join('')}
           `
         }
+      </div>
+    `;
+  }
+
+  function renderPendingCapturesSection(pending, { showAlert = true } = {}) {
+    if (!pending || !Array.isArray(pending.items) || pending.items.length === 0) {
+      return '';
+    }
+    return `
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Pendientes de captura</h2>
+          <span class="pill ${pending.alertLevel || 'amber'}">${pending.count}</span>
+        </div>
+        ${showAlert && pending.alertLevel ? `
+          <div class="alert-box ${pending.alertLevel} small mb-2">
+            ${esc(pending.alertMessage)}
+          </div>
+        ` : ''}
+        ${pending.items.map(item => `
+          <div class="fitness-row">
+            <div class="fitness-row-left" style="flex:1;min-width:0;">
+              ${renderRowIcon(item.kind, item.urgency === 'red' ? 'rose' : undefined)}
+              <div style="min-width:0;">
+                <div class="item-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(item.nombre)}</div>
+                <div class="xs text-muted">${esc(item.corteTexto)} · <span class="${item.urgency === 'red' ? 'text-red' : 'text-amber'}">${esc(item.venceTexto)}</span></div>
+              </div>
+            </div>
+            <button type="button" class="btn sm primary" style="flex-shrink:0;" onclick="openCaptureImporteModal('${item.kind}','${item.id}')">Capturar importe</button>
+          </div>
+        `).join('')}
       </div>
     `;
   }
@@ -4040,7 +4224,9 @@
   // VISTA 3: OBLIGACIONES (TARJETAS, SERVICIOS, SEMANALES, MSI)
   // =========================================================
   function renderObligaciones(plan) {
+    const pendingCaptures = collectPendingCaptures(state, plan.todayISO);
     return `
+      ${renderPendingCapturesSection(pendingCaptures, { showAlert: true })}
       <div class="segmented">
         <button class="seg-btn ${currentObligTab === 'tarjetas' ? 'active' : ''}" onclick="switchObligTab('tarjetas')">Tarjetas (${state.tarjetas.length})</button>
         <button class="seg-btn ${currentObligTab === 'servicios' ? 'active' : ''}" onclick="switchObligTab('servicios')">Servicios (${state.servicios.length})</button>
@@ -4776,10 +4962,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 14 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 18 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v18 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v19 (100% local)</div>
     `;
   }
 
@@ -5632,6 +5818,15 @@
   };
 
   // --- Alta / Edición de Tarjetas, Servicios, Semanales ---
+  window.openCaptureImporteModal = function(kind, id) {
+    openEditObligationModal(kind, id);
+    const fieldId = kind === 'tarjeta' ? 'ob-pni' : (kind === 'servicio' ? 'ob-importe' : 'ob-impper');
+    setTimeout(() => {
+      const el = document.getElementById(fieldId);
+      if (el && el.focus) el.focus();
+    }, 60);
+  };
+
   window.openEditObligationModal = function(kind, id) {
     const arr = kind === 'tarjeta' ? state.tarjetas : (kind === 'servicio' ? state.servicios : state.semanales);
     const existing = id ? arr.find(x => x.id === id) : null;
@@ -5661,7 +5856,7 @@
           </div>
           <div class="field"><label>Pago p/ no generar intereses (Importe)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="ob-pni" value="${t.pagoNoIntereses ?? ''}" oninput="onCardImporteInput()" placeholder="0 si no hay deuda"></div>
           <div class="field-row">
-            <div class="field"><label>Fecha de corte</label><input type="date" id="ob-corte" value="${t.fechaCorte || ''}" required></div>
+            <div class="field"><label>Fecha de corte</label><input type="date" id="ob-corte" value="${t.fechaCorte || ''}"></div>
             <div class="field"><label>Fecha de pago (límite)</label><input type="date" id="ob-limite" value="${t.fechaLimite || ''}" required></div>
           </div>
           <div class="field-row">
@@ -5741,7 +5936,7 @@
         <form onsubmit="saveObligationModal(event, 'semanal', '${id || ''}')">
           <div class="field"><label>Descripción</label><input type="text" id="ob-nombre" value="${esc(w.nombre || '')}" placeholder="Ej. Cuidado de casa, limpieza terreno" required></div>
           <div class="field-row">
-            <div class="field"><label>Importe semanal base (MXN)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="ob-impbase" value="${w.importeBase ?? ''}" required></div>
+            <div class="field"><label>Importe semanal base (MXN)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="ob-impbase" value="${w.importeBase ?? ''}" placeholder="Opcional si varía"></div>
             <div class="field"><label>Importe este periodo (opcional)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="ob-impper" value="${w.importePeriodo ?? ''}" placeholder="Si varía esta semana"></div>
           </div>
           <div class="field-row">
@@ -7225,6 +7420,144 @@
       assert(card.saldoActual === 3500, 'La compra a crédito sí debe subir la deuda de la tarjeta');
 
       return `[FICTICIO] Compra crédito $1,500 -> deuda tarjeta=$3,500, ${usageDespues.usageText}, gasto libre intacto=$1,000, sin aviso`;
+    });
+
+    // CASO 15: Tarjeta con corte hoy y sin importe aparece en pendientes de captura con aviso ámbar (sin sugerir importe)
+    testCase('15. [CIFRAS FICTICIAS] Pendientes de captura: tarjeta con corte hoy y sin importe (aviso ámbar)', (assert) => {
+      const todayISO = '2026-12-15';
+      const st = createEmptyState();
+      st.tarjetas.push({
+        id: 'tc_p15',
+        nombre: 'Tarjeta Corte Hoy',
+        fechaCorte: '2026-12-15',
+        fechaLimite: '2027-01-04',
+        saldoActual: 6200,
+        pagoNoIntereses: null,
+        comprasCicloActual: 850,
+        tasaAnual: 54,
+        pagado: false,
+        historial: []
+      });
+
+      const pend = collectPendingCaptures(st, todayISO);
+      assert(pend.count === 1 && pend.items[0].id === 'tc_p15', `Esperado 1 pendiente (tc_p15), dio ${pend.count}`);
+      assert(pend.items[0].corteTexto === 'Corte hoy', `Esperado "Corte hoy", dio "${pend.items[0].corteTexto}"`);
+      assert(pend.items[0].venceTexto.includes('Vence en 20 días'), `Esperado "Vence en 20 días", dio "${pend.items[0].venceTexto}"`);
+      assert(pend.alertLevel === 'amber', `Esperado aviso ámbar (>=4 días al pago), dio ${pend.alertLevel}`);
+      assert(st.tarjetas[0].pagoNoIntereses === null, 'Nunca debe calcular ni sugerir el importe con compras ni CAT');
+
+      return `[FICTICIO] "${pend.items[0].nombre}" -> ${pend.items[0].corteTexto}, ${pend.items[0].venceTexto}, aviso=${pend.alertLevel}`;
+    });
+
+    // CASO 16: Al capturar el importe, el elemento desaparece de Pendientes de captura
+    testCase('16. [CIFRAS FICTICIAS] Pendientes de captura: al capturar el importe desaparece de la lista', (assert) => {
+      const todayISO = '2026-12-15';
+      const st = createEmptyState();
+      st.tarjetas.push({
+        id: 'tc_p16',
+        nombre: 'Tarjeta Por Capturar',
+        fechaCorte: '2026-12-12',
+        fechaLimite: '2027-01-02',
+        saldoActual: 3400,
+        pagoNoIntereses: null,
+        pagado: false,
+        historial: []
+      });
+      st.servicios.push({
+        id: 'srv_p16',
+        nombre: 'Recibo Luz Ficticio',
+        fechaCorte: '2026-12-14',
+        fechaLimite: '2026-12-28',
+        importe: null,
+        pagado: false,
+        historial: []
+      });
+
+      const antes = collectPendingCaptures(st, todayISO);
+      assert(antes.count === 2 && antes.items.find(x => x.id === 'tc_p16').corteTexto === 'Corte hace 3 días', 'Antes de capturar deben aparecer ambos pendientes');
+
+      // El usuario captura el importe real de la tarjeta
+      st.tarjetas[0].pagoNoIntereses = 1950;
+      const trasTarjeta = collectPendingCaptures(st, todayISO);
+      assert(trasTarjeta.count === 1 && !trasTarjeta.items.some(x => x.id === 'tc_p16'), 'Al capturar la tarjeta debe desaparecer de pendientes');
+
+      // El usuario captura el importe del servicio
+      st.servicios[0].importe = 680;
+      const trasTodo = collectPendingCaptures(st, todayISO);
+      assert(trasTodo.count === 0 && trasTodo.alertLevel === null, 'Al capturar todos los importes la lista debe quedar vacía y sin aviso');
+
+      return `[FICTICIO] Antes=2 pendientes -> captura tarjeta ($1,950)=1 pendiente -> captura servicio ($680)=0 pendientes`;
+    });
+
+    // CASO 17: Sin importe y 3 días o menos para la fecha de pago muestra aviso rojo (y regla sin fecha de corte <= 5 días)
+    testCase('17. [CIFRAS FICTICIAS] Pendientes de captura: 3 días o menos para fecha de pago muestra aviso rojo', (assert) => {
+      const todayISO = '2026-12-15';
+      const st = createEmptyState();
+      st.tarjetas.push({
+        id: 'tc_p17',
+        nombre: 'Tarjeta Urgente',
+        fechaCorte: '2026-11-28',
+        fechaLimite: '2026-12-18', // faltan exactamente 3 días
+        saldoActual: 4100,
+        pagoNoIntereses: null,
+        pagado: false,
+        historial: []
+      });
+      // Además probamos pago de sábado sin fecha de corte: entra solo desde 5 días antes de su fecha de pago
+      st.semanales.push({
+        id: 'sem_sin_corte',
+        nombre: 'Sábado Variable',
+        fechaCorte: '',
+        fechaLimite: '2026-12-21', // faltan 6 días -> aún NO debe entrar
+        importeBase: null,
+        importePeriodo: null,
+        pagado: false,
+        historial: []
+      });
+
+      const pend3d = collectPendingCaptures(st, todayISO);
+      assert(pend3d.count === 1 && pend3d.items[0].id === 'tc_p17', 'Elemento sin corte a 6 días no debe entrar; tarjeta a 3 días sí');
+      assert(pend3d.alertLevel === 'red' && pend3d.items[0].urgency === 'red', `A 3 días o menos debe mostrar rojo, dio ${pend3d.alertLevel}`);
+
+      // Al día siguiente (2026-12-16) al sábado sin corte ya le quedan 5 días -> entra por regla de 5 días antes
+      st.tarjetas[0].pagoNoIntereses = 2200; // quitamos la tarjeta urgente para aislar el sábado a 5 días
+      const pend5dSinCorte = collectPendingCaptures(st, '2026-12-16');
+      assert(pend5dSinCorte.count === 1 && pend5dSinCorte.items[0].id === 'sem_sin_corte' && pend5dSinCorte.alertLevel === 'amber', 'Sin fecha de corte debe entrar desde 5 días antes en ámbar');
+
+      return `[FICTICIO] Faltando 3 días (2026-12-18): aviso=rojo; sin corte entra exacto a 5 días en ámbar`;
+    });
+
+    // CASO 18: Corte el día 31 en un mes de 30 días (y en febrero) se toma como el último día de ese mes
+    testCase('18. [CIFRAS FICTICIAS] Pendientes de captura: corte día 31 en mes de 30 días o febrero usa último día del mes', (assert) => {
+      const st = createEmptyState();
+      st.tarjetas.push({
+        id: 'tc_31_nov',
+        nombre: 'Tarjeta Corte 31',
+        fechaCorte: '2026-11-31', // noviembre tiene 30 días -> debe tomarse como 2026-11-30
+        fechaLimite: '2026-12-20',
+        saldoActual: 5000,
+        pagoNoIntereses: null,
+        pagado: false,
+        historial: []
+      });
+
+      // El 29 de noviembre aún no llega al último día del mes
+      const el29Nov = collectPendingCaptures(st, '2026-11-29');
+      assert(el29Nov.count === 0, 'El 29 de noviembre aún no debe entrar una tarjeta con corte 31');
+
+      // El 30 de noviembre (último día del mes de 30 días) ya llegó el corte
+      const el30Nov = collectPendingCaptures(st, '2026-11-30');
+      assert(el30Nov.count === 1 && el30Nov.items[0].fechaCorteEfectiva === '2026-11-30', `En mes de 30 días debe usar 2026-11-30, dio ${el30Nov.items[0] && el30Nov.items[0].fechaCorteEfectiva}`);
+      assert(el30Nov.items[0].corteTexto === 'Corte hoy' && el30Nov.alertLevel === 'amber', 'El 30 de noviembre debe marcar "Corte hoy" en ámbar');
+
+      // Verificación también en febrero (28 días en 2026)
+      st.tarjetas[0].fechaCorte = '2026-02-31';
+      st.tarjetas[0].fechaLimite = '2026-03-20';
+      const el27Feb = collectPendingCaptures(st, '2026-02-27');
+      const el28Feb = collectPendingCaptures(st, '2026-02-28');
+      assert(el27Feb.count === 0 && el28Feb.count === 1 && el28Feb.items[0].fechaCorteEfectiva === '2026-02-28' && el28Feb.items[0].corteTexto === 'Corte hoy', 'En febrero 2026 un corte día 31 debe usar 2026-02-28');
+
+      return `[FICTICIO] Corte 31 en nov -> efectivo 2026-11-30 ("Corte hoy"); en feb -> efectivo 2026-02-28 ("Corte hoy")`;
     });
 
     return results;
