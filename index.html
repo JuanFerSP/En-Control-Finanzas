@@ -72,6 +72,8 @@
       --toast-border: #6E4BFF;
       --toast-warn-bg: #FDEADC;
       --toast-warn-border: #F49E0B;
+      --toast-danger-bg: #FDE3E4;
+      --toast-danger-border: #EF4444;
       --radius: 12px;
       --radius-sm: 12px;
       --safe-top: env(safe-area-inset-top, 0px);
@@ -138,6 +140,8 @@
       --toast-border: rgba(46, 230, 107, 0.45);
       --toast-warn-bg: rgba(34, 24, 12, 0.97);
       --toast-warn-border: rgba(245, 158, 11, 0.55);
+      --toast-danger-bg: rgba(40, 14, 18, 0.97);
+      --toast-danger-border: rgba(239, 68, 68, 0.55);
     }
 
     * {
@@ -485,6 +489,25 @@
       font-weight: 500;
       color: var(--text-muted);
     }
+    .daily-usage-wrap {
+      margin-top: 6px;
+    }
+    .daily-usage-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .daily-usage-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+    .daily-usage-fill.green { background: var(--green); }
+    .daily-usage-fill.amber { background: var(--amber); }
+    .daily-usage-fill.red { background: var(--red); }
 
     .bento-grid {
       display: grid;
@@ -1089,6 +1112,10 @@
     .notice-toast.warn {
       background: var(--toast-warn-bg);
       border-color: var(--toast-warn-border);
+    }
+    .notice-toast.danger {
+      background: var(--toast-danger-bg);
+      border-color: var(--toast-danger-border);
     }
   </style>
 </head>
@@ -2556,6 +2583,116 @@
     };
   }
 
+  function isOwnMoneyGasto(m, targetDateISO) {
+    if (!m || m.tipo !== 'gasto') return false;
+    if (targetDateISO !== undefined && targetDateISO !== null && m.fecha !== targetDateISO) return false;
+    const medio = String(m.medioPago || '').trim().toLowerCase();
+    if (!medio || medio === 'credito' || medio === 'crédito') return false;
+    return medio === 'efectivo' || medio === 'nomina' || medio === 'nómina' || medio === 'debito' || medio === 'débito' || medio === 'transferencia';
+  }
+
+  /**
+   * Uso del gasto libre del día (X de Y), barra delgada (verde <=79%, ámbar 80-99%, roja >=100%)
+   * y avisos al llegar a 80% o >=100%.
+   * - X suma solo gastos con fecha === todayISO pagados con efectivo, débito o transferencia.
+   * - Los gastos con tarjeta de crédito no cuentan en X (van a deuda).
+   * - Se reinicia al cambiar de día comparando fecha (YYYY-MM-DD) y no hora.
+   */
+  function computeDailyFreeUsage(st, todayISO = localTodayISO(), extraOwnGasto = 0) {
+    const gastosPropiosRegistrados = round2((st.movimientos || [])
+      .filter(m => isOwnMoneyGasto(m, todayISO))
+      .reduce((acc, m) => acc + Math.max(0, Number(m.monto || 0)), 0));
+    const usadoHoy = round2(gastosPropiosRegistrados + Math.max(0, Number(extraOwnGasto || 0)));
+
+    const stSinGastosPropiosHoy = {
+      ...st,
+      movimientos: (st.movimientos || []).filter(m => !isOwnMoneyGasto(m, todayISO))
+    };
+    const planBaseHoy = computeFinancialPlan(stSinGastosPropiosHoy, todayISO);
+    const hasNomina = planBaseHoy.balances.nominaReconciliada !== null;
+    const topeLibreHoy = (hasNomina && planBaseHoy.outcomeActual.deficit <= 0)
+      ? round2(planBaseHoy.outcomeActual.gastoDiarioLibre)
+      : 0;
+
+    const restanteHoy = round2(Math.max(0, topeLibreHoy - usadoHoy));
+    const excesoHoy = round2(Math.max(0, usadoHoy - topeLibreHoy));
+
+    let pctUsado = 0;
+    let barWidthPct = 0;
+    let barColor = 'green';
+    let alert = null;
+
+    if (hasNomina) {
+      if (topeLibreHoy > 0) {
+        const rawPct = (usadoHoy / topeLibreHoy) * 100;
+        pctUsado = Math.floor(rawPct + 1e-7);
+        barWidthPct = Math.min(100, Math.max(0, round2(rawPct)));
+
+        if (usadoHoy >= round2(topeLibreHoy - 0.004)) {
+          barColor = 'red';
+          barWidthPct = 100;
+          if (Math.abs(usadoHoy - topeLibreHoy) < 0.005) {
+            alert = {
+              level: 'red',
+              exactLimit: true,
+              exceso: 0,
+              restante: 0,
+              pct: 100,
+              message: 'Llegaste al tope de gasto libre de hoy.'
+            };
+          } else {
+            alert = {
+              level: 'red',
+              exactLimit: false,
+              exceso: excesoHoy,
+              restante: 0,
+              pct: pctUsado,
+              message: `Te pasaste ${formatMoneyAmount(excesoHoy)} del gasto libre de hoy.`
+            };
+          }
+        } else if (pctUsado >= 80) {
+          barColor = 'amber';
+          alert = {
+            level: 'amber',
+            exactLimit: false,
+            exceso: 0,
+            restante: restanteHoy,
+            pct: pctUsado,
+            message: `Ya usaste el ${pctUsado}% de tu gasto libre. Te quedan ${formatMoneyAmount(restanteHoy)} para hoy.`
+          };
+        } else {
+          barColor = 'green';
+        }
+      } else if (usadoHoy > 0) {
+        pctUsado = 100;
+        barWidthPct = 100;
+        barColor = 'red';
+        alert = {
+          level: 'red',
+          exactLimit: false,
+          exceso: usadoHoy,
+          restante: 0,
+          pct: 100,
+          message: `Te pasaste ${formatMoneyAmount(usadoHoy)} del gasto libre de hoy.`
+        };
+      }
+    }
+
+    return {
+      todayISO,
+      hasNomina,
+      usadoHoy,
+      topeLibreHoy,
+      restanteHoy,
+      excesoHoy,
+      pctUsado,
+      barWidthPct,
+      barColor,
+      usageText: `Usado hoy ${formatMoneyAmount(usadoHoy)} de ${formatMoneyAmount(topeLibreHoy)}`,
+      alert
+    };
+  }
+
   /**
    * Simulación de ahorro mensual/quincenal para comparar Inteligente vs Agresivo y Fecha Propósito.
    */
@@ -3529,6 +3666,7 @@
     const gastadoPropioHoy = round2((state.movimientos || [])
       .filter(m => m.fecha === todayISO && m.tipo === 'gasto' && m.medioPago !== 'credito')
       .reduce((acc, m) => acc + Number(m.monto || 0), 0));
+    const dailyUsage = computeDailyFreeUsage(state, todayISO);
 
     // Porcentajes de los 3 anillos
     let pctLibre = 0;
@@ -3644,6 +3782,14 @@
                 ${heroDailyText} <span class="ring-stat-sub">/ ${plan.diasHastaSiguienteIngreso}d</span>
               </div>
               <div class="xs text-muted nums">${heroDailyFull} (estimación prudente)</div>
+              ${hasNomina ? `
+                <div class="daily-usage-wrap">
+                  <div class="xs text-muted nums">${esc(dailyUsage.usageText)}</div>
+                  <div class="daily-usage-track">
+                    <div class="daily-usage-fill ${dailyUsage.barColor}" style="width:${dailyUsage.barWidthPct}%;"></div>
+                  </div>
+                </div>
+              ` : ''}
             </div>
             <div>
               <div class="ring-stat-label"><span class="ring-dot" style="background:var(--cyan);"></span> Pagos cubiertos</div>
@@ -3663,6 +3809,11 @@
         <div class="alert-box ${insightCls} mb-2" style="margin-top:4px;">
           ${insightMsg}
         </div>
+        ${dailyUsage.alert ? `
+          <div class="alert-box ${dailyUsage.alert.level} mb-2">
+            ${esc(dailyUsage.alert.message)}
+          </div>
+        ` : ''}
 
         <div class="btn-row wrap-auto">
           <button class="btn primary" onclick="openExpenseModal()">⊕ Anotar gasto</button>
@@ -3808,6 +3959,7 @@
     const gastadoCreditoHoy = gastosHoy
       .filter(m => m.medioPago === 'credito')
       .reduce((a, b) => a + Number(b.monto || 0), 0);
+    const dailyUsage = computeDailyFreeUsage(state, todayISO);
 
     const movimientosOrdenados = [...(state.movimientos || [])].sort((a, b) =>
       (b.createdAt || b.fecha).localeCompare(a.createdAt || a.fecha)
@@ -3837,6 +3989,11 @@
           <span class="k">Gasto diario libre disponible ahora:</span>
           <span class="v nums text-green">${plan.balances.nominaReconciliada === null ? 'Por capturar' : formatMXN(plan.outcomeActual.gastoDiarioLibre)}</span>
         </div>
+        ${dailyUsage.alert ? `
+          <div class="alert-box ${dailyUsage.alert.level} small mt-2" style="margin-bottom:0;">
+            ${esc(dailyUsage.alert.message)}
+          </div>
+        ` : ''}
       </div>
 
       <div class="section-label">Historial de movimientos (${movimientosOrdenados.length})</div>
@@ -4619,10 +4776,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 11 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 14 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v17 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v18 (100% local)</div>
     `;
   }
 
@@ -4658,6 +4815,7 @@
     txt.textContent = msg;
     if (el.classList) {
       el.classList.toggle('warn', variant === 'warn');
+      el.classList.toggle('danger', variant === 'danger');
       el.classList.add('open');
     }
     if (noticeToastTimer) clearTimeout(noticeToastTimer);
@@ -4762,11 +4920,11 @@
         <div class="field-row">
           <div class="field">
             <label>Monto (MXN)</label>
-            <input type="number" step="0.01" min="0.01" inputmode="decimal" id="exp-monto" required>
+            <input type="number" step="0.01" min="0.01" inputmode="decimal" id="exp-monto" oninput="updateExpenseCapturePreview()" required>
           </div>
           <div class="field">
             <label>Fecha</label>
-            <input type="date" id="exp-fecha" value="${localTodayISO()}" onchange="updateCreditPreview()" required>
+            <input type="date" id="exp-fecha" value="${localTodayISO()}" onchange="updateCreditPreview(); updateExpenseCapturePreview();" required>
           </div>
         </div>
         <div class="field">
@@ -4785,15 +4943,58 @@
           </select>
           <div id="exp-card-preview" class="alert-box blue small mt-1" style="display:none;"></div>
         </div>
+        <div id="exp-daily-preview" style="display:none;"></div>
         <button type="submit" class="btn primary block">Guardar gasto</button>
       </form>
     `);
+    updateExpenseCapturePreview();
   };
 
   window.onExpenseMedioChange = function() {
     const medio = document.getElementById('exp-medio').value;
     document.getElementById('exp-card-wrap').style.display = medio === 'credito' ? 'block' : 'none';
     if (medio === 'credito') updateCreditPreview();
+    updateExpenseCapturePreview();
+  };
+
+  window.updateExpenseCapturePreview = function() {
+    const box = document.getElementById('exp-daily-preview');
+    if (!box) return;
+    const medioEl = document.getElementById('exp-medio');
+    const montoEl = document.getElementById('exp-monto');
+    const fechaEl = document.getElementById('exp-fecha');
+    const medio = medioEl ? medioEl.value : 'nomina';
+    const amt = montoEl ? (toNumOrNull(montoEl.value) || 0) : 0;
+    const todayISO = localTodayISO();
+    const fecha = (fechaEl && fechaEl.value) ? fechaEl.value : todayISO;
+
+    if (medio === 'credito' || fecha !== todayISO || amt <= 0) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+
+    const sim = computeDailyFreeUsage(state, todayISO, amt);
+    if (!sim.hasNomina) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div class="card compact mb-2" style="background:var(--surface-2);">
+        <div class="xs text-muted nums">${esc(sim.usageText)}</div>
+        <div class="daily-usage-track">
+          <div class="daily-usage-fill ${sim.barColor}" style="width:${sim.barWidthPct}%;"></div>
+        </div>
+        ${sim.alert ? `
+          <div class="alert-box ${sim.alert.level} small mt-2" style="margin-bottom:0;">
+            ${esc(sim.alert.message)}
+          </div>
+        ` : ''}
+      </div>
+    `;
   };
 
   window.updateCreditPreview = function() {
@@ -4858,6 +5059,12 @@
       });
     });
     closeModal();
+    if (medioPago !== 'credito' && fecha === localTodayISO()) {
+      const usageAfter = computeDailyFreeUsage(state, localTodayISO());
+      if (usageAfter.alert) {
+        showNoticeToast(usageAfter.alert.message, usageAfter.alert.level === 'red' ? 'danger' : 'warn');
+      }
+    }
   };
 
   // --- Pegar registro desde Atajo de iPhone (JSON en portapapeles) ---
@@ -4925,11 +5132,21 @@
     const cardOpts = state.tarjetas.map(t => `<option value="${t.id}">${esc(t.nombre)}</option>`).join('');
     const svcPool = rec.isWeeklyScheduled ? state.semanales : state.servicios;
     const svcOpts = svcPool.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+    const todayISO = localTodayISO();
+    const isShortcutCredit = rec.usesCard || (/cr[eé]dito|tarjeta/i.test(rec.medio || '') && !/d[eé]bito|n[oó]mina/i.test(rec.medio || ''));
+    const shortcutSimUsage = (rec.tipo === 'Gasto' && !isShortcutCredit && rec.fecha === todayISO)
+      ? computeDailyFreeUsage(state, todayISO, rec.importe)
+      : null;
 
     openModal('Confirmar registro de atajo', `
       <div class="alert-box blue small">
         Revisa el resumen antes de guardar. <strong>UUID:</strong> <code>${esc(rec.uuid)}</code>
       </div>
+      ${shortcutSimUsage && shortcutSimUsage.alert ? `
+        <div class="alert-box ${shortcutSimUsage.alert.level} small">
+          ${esc(shortcutSimUsage.alert.message)}
+        </div>
+      ` : ''}
       <div class="card compact">
         <div class="kv-list small">
           <div class="kv-row"><span class="k">Tipo:</span><strong>${esc(rec.tipo)}</strong></div>
@@ -4992,11 +5209,19 @@
     }
 
     try {
+      const todayISO = localTodayISO();
+      const isCredit = rec.usesCard || (/cr[eé]dito|tarjeta/i.test(rec.medio || '') && !/d[eé]bito|n[oó]mina/i.test(rec.medio || ''));
       mutate(s => {
         applyShortcutRecord(s, rec, resolution);
       });
       pendingShortcutParsed = null;
       closeModal();
+      if (rec.tipo === 'Gasto' && !isCredit && rec.fecha === todayISO) {
+        const usageAfter = computeDailyFreeUsage(state, todayISO);
+        if (usageAfter.alert) {
+          showNoticeToast(usageAfter.alert.message, usageAfter.alert.level === 'red' ? 'danger' : 'warn');
+        }
+      }
     } catch (err) {
       alert(err.message);
     }
@@ -5106,11 +5331,21 @@
       </div>
     ` : '';
 
+    const todayISO = localTodayISO();
+    const simOwnUsage = (res.status === 'debito_efectivo' || (!ofreceMsi && state.tarjetas.length === 0))
+      ? computeDailyFreeUsage(state, todayISO, amt)
+      : null;
+
     box.innerHTML = `
       <div class="alert-box ${alertCls}">
         <div style="font-size:16px;font-weight:800;margin-bottom:4px;">${res.seguro ? '✅' : '⛔'} ${esc(res.titulo)}</div>
         <div class="small">${esc(res.explicacion)}</div>
         ${detailsHtml}
+        ${simOwnUsage && simOwnUsage.alert ? `
+          <div class="alert-box ${simOwnUsage.alert.level} small mt-2" style="margin-bottom:0;">
+            ${esc(simOwnUsage.alert.message)}
+          </div>
+        ` : ''}
       </div>
       ${msiQuickHtml}
     `;
@@ -5133,6 +5368,12 @@
       });
     });
     closeModal();
+    if (medioCode !== 'credito') {
+      const usageAfter = computeDailyFreeUsage(state, todayISO);
+      if (usageAfter.alert) {
+        showNoticeToast(usageAfter.alert.message, usageAfter.alert.level === 'red' ? 'danger' : 'warn');
+      }
+    }
   };
 
   window.deleteMovement = function(id) {
@@ -5904,6 +6145,7 @@
     const limiteHoy = round2(libreHoy + esencialHoy);
     const diferencia = round2(limiteHoy - propioHoy);
     const cumplio = diferencia >= 0 && creditoHoy === 0;
+    const dailyUsage = computeDailyFreeUsage(state, todayISO);
 
     openModal(`🌙 Cierra tu día (${formatDateShortMX(todayISO)})`, `
       <div class="alert-box ${cumplio ? 'green' : 'amber'}">
@@ -5912,6 +6154,11 @@
           : `<strong>📊 Cierre honesto:</strong> Gastaste ${formatMXN(propioHoy)} de dinero propio${creditoHoy > 0 ? ` + ${formatMXN(creditoHoy)} a crédito` : ''} frente a tu referencia diaria de ${formatMXN(limiteHoy)}.`
         }
       </div>
+      ${dailyUsage.alert ? `
+        <div class="alert-box ${dailyUsage.alert.level} small">
+          ${esc(dailyUsage.alert.message)}
+        </div>
+      ` : ''}
 
       <div class="card compact">
         <div class="card-header">
@@ -6804,6 +7051,180 @@
       assert(beta.pagoNoIntereses === 1650 && beta.comprasCicloActual === 500 && beta.historial.length === 1, 'No debe pisar el estado de cuenta nuevo en Beta');
 
       return `[FICTICIO] Restauró 100/300 y solo borró mov de pago; bloqueó con aviso claro ante compra nueva ($450) o estado de cuenta nuevo ($1,650)`;
+    });
+
+    // CASO 12: Gasto propio que llega al 80% del gasto libre -> aviso ámbar con el restante correcto (y reinicio al día siguiente)
+    testCase('12. [CIFRAS FICTICIAS] Uso diario al 80%: barra y aviso ámbar con restante correcto', (assert) => {
+      const todayISO = '2026-12-10'; // faltan 5 días para la quincena del 2026-12-15
+      const st = createEmptyState();
+      st.config.quincenaMonto1 = 12000;
+      st.config.quincenaMonto2 = 12000;
+      st.config.nivelAtaque = 'inteligente';
+      st.config.inteligentePorcentajeDeuda = 50;
+      st.saldos.nominaManual = 10000;
+      st.saldos.nominaManualAt = '2026-12-10T08:00:00.000Z';
+      st.tarjetas.push({
+        id: 'tc_f12',
+        nombre: 'Tarjeta Ficticia 12',
+        fechaCorte: '2026-12-05',
+        fechaLimite: '2027-01-25',
+        saldoActual: 2000,
+        pagoNoIntereses: 0,
+        pagado: false,
+        historial: []
+      });
+      // Remanente = $10,000; 50% a deuda ($5,000) y 50% libre ($5,000) / 5 días = $1,000 de gasto libre hoy.
+      const base = computeDailyFreeUsage(st, todayISO);
+      assert(base.topeLibreHoy === 1000 && base.usadoHoy === 0 && base.barColor === 'green' && base.alert === null, `Tope base esperado $1,000 en verde, dio ${base.topeLibreHoy}`);
+
+      // Gasto al 79% ($790 en efectivo): sigue en verde sin aviso
+      st.movimientos.push({
+        id: 'm_79',
+        fecha: todayISO,
+        createdAt: '2026-12-10T11:00:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Despensa ficticia',
+        monto: 790,
+        medioPago: 'efectivo'
+      });
+      const u79 = computeDailyFreeUsage(st, todayISO);
+      assert(u79.barColor === 'green' && u79.alert === null, `Al 79% debe seguir en verde sin aviso, dio ${u79.barColor}`);
+
+      // +$10 por transferencia -> llega a $800 de $1,000 (80%), restante = $200
+      st.movimientos.push({
+        id: 'm_80',
+        fecha: todayISO,
+        createdAt: '2026-12-10T23:58:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Agua ficticia',
+        monto: 10,
+        medioPago: 'transferencia'
+      });
+      const u80 = computeDailyFreeUsage(st, todayISO);
+      assert(u80.usadoHoy === 800 && u80.topeLibreHoy === 1000 && u80.restanteHoy === 200, `Esperado usado=800, tope=1000, restante=200; dio ${u80.usadoHoy}/${u80.topeLibreHoy} rest=${u80.restanteHoy}`);
+      assert(u80.barColor === 'amber' && u80.alert && u80.alert.level === 'amber', 'Al 80% debe mostrar barra y aviso ámbar');
+      assert(u80.alert.message === 'Ya usaste el 80% de tu gasto libre. Te quedan $200 para hoy.', `Mensaje ámbar inesperado: ${u80.alert.message}`);
+
+      // Al cambiar de día (2026-12-11, apenas minutos después, comparando fecha y no hora) se reinicia X a $0
+      const uNextDay = computeDailyFreeUsage(st, '2026-12-11');
+      assert(uNextDay.usadoHoy === 0 && uNextDay.barColor === 'green' && uNextDay.alert === null, 'Al cambiar de fecha debe reiniciarse a $0 en verde');
+
+      return `[FICTICIO] ${u80.usageText} (${u80.pctUsado}%) -> Ámbar: "${u80.alert.message}"`;
+    });
+
+    // CASO 13: Gasto propio que llega o pasa el 100% (y caso modo Agresivo con libre $0) -> aviso rojo con exceso exacto
+    testCase('13. [CIFRAS FICTICIAS] Uso diario >= 100% y modo Agresivo ($0): barra y aviso rojo con exceso', (assert) => {
+      const todayISO = '2026-12-10';
+      const st = createEmptyState();
+      st.config.quincenaMonto1 = 12000;
+      st.config.quincenaMonto2 = 12000;
+      st.config.nivelAtaque = 'inteligente';
+      st.config.inteligentePorcentajeDeuda = 50;
+      st.saldos.nominaManual = 10000;
+      st.saldos.nominaManualAt = '2026-12-10T08:00:00.000Z';
+      st.tarjetas.push({
+        id: 'tc_f13',
+        nombre: 'Tarjeta Ficticia 13',
+        fechaCorte: '2026-12-05',
+        fechaLimite: '2027-01-25',
+        saldoActual: 2000,
+        pagoNoIntereses: 0,
+        pagado: false,
+        historial: []
+      });
+
+      // Justo en el límite ($1,000 de $1,000 con débito)
+      st.movimientos.push({
+        id: 'm_100',
+        fecha: todayISO,
+        createdAt: '2026-12-10T13:00:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Comida tope ficticio',
+        monto: 1000,
+        medioPago: 'nomina'
+      });
+      const uExact = computeDailyFreeUsage(st, todayISO);
+      assert(uExact.barColor === 'red' && uExact.alert && uExact.alert.level === 'red', 'Al 100% debe mostrar barra y aviso rojo');
+      assert(uExact.alert.message === 'Llegaste al tope de gasto libre de hoy.', `Mensaje 100% inesperado: ${uExact.alert.message}`);
+
+      // Se pasa por $250 ($1,250 de $1,000)
+      st.movimientos.push({
+        id: 'm_over',
+        fecha: todayISO,
+        createdAt: '2026-12-10T16:00:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Extra ficticio',
+        monto: 250,
+        medioPago: 'efectivo'
+      });
+      const uOver = computeDailyFreeUsage(st, todayISO);
+      assert(uOver.usadoHoy === 1250 && uOver.excesoHoy === 250 && uOver.barColor === 'red', `Exceso esperado $250 en rojo, dio ${uOver.excesoHoy}`);
+      assert(uOver.alert && uOver.alert.level === 'red' && uOver.alert.message === 'Te pasaste $250 del gasto libre de hoy.', `Mensaje exceso inesperado: ${uOver.alert && uOver.alert.message}`);
+
+      // Modo Agresivo (gasto libre = $0): cualquier gasto propio dispara aviso rojo
+      const stAgr = createEmptyState();
+      stAgr.config.nivelAtaque = 'agresivo';
+      stAgr.saldos.nominaManual = 10000;
+      stAgr.saldos.nominaManualAt = '2026-12-10T08:00:00.000Z';
+      stAgr.tarjetas.push({ id: 'tc_agr', nombre: 'Deuda Ficticia', fechaCorte: '2026-12-05', fechaLimite: '2027-01-25', saldoActual: 3000, pagoNoIntereses: 0, pagado: false, historial: [] });
+      stAgr.movimientos.push({ id: 'm_agr', fecha: todayISO, createdAt: '2026-12-10T12:00:00.000Z', tipo: 'gasto', descripcion: 'Café agresivo', monto: 65, medioPago: 'efectivo' });
+      const uAgr = computeDailyFreeUsage(stAgr, todayISO);
+      assert(uAgr.topeLibreHoy === 0 && uAgr.alert && uAgr.alert.level === 'red' && uAgr.alert.message === 'Te pasaste $65 del gasto libre de hoy.', 'Modo Agresivo ($0 libre) debe mostrar aviso rojo ante gasto propio');
+
+      return `[FICTICIO] 100%="${uExact.alert.message}"; >100%="${uOver.alert.message}"; Agresivo($0)="${uAgr.alert.message}"`;
+    });
+
+    // CASO 14: Gasto con tarjeta de crédito no cuenta en usado hoy, no reduce el gasto libre ni dispara aviso
+    testCase('14. [CIFRAS FICTICIAS] Gasto con tarjeta de crédito no reduce gasto libre ni dispara aviso', (assert) => {
+      const todayISO = '2026-12-10';
+      const st = createEmptyState();
+      st.config.quincenaMonto1 = 12000;
+      st.config.quincenaMonto2 = 12000;
+      st.config.nivelAtaque = 'inteligente';
+      st.config.inteligentePorcentajeDeuda = 50;
+      st.saldos.nominaManual = 10000;
+      st.saldos.nominaManualAt = '2026-12-10T08:00:00.000Z';
+      st.tarjetas.push({
+        id: 'tc_f14',
+        nombre: 'Tarjeta Ficticia 14',
+        fechaCorte: '2026-12-05',
+        fechaLimite: '2026-12-26',
+        saldoActual: 2000,
+        pagoNoIntereses: 2000,
+        pagado: false,
+        comprasSiguienteCorte: 0,
+        historial: []
+      });
+
+      const planAntes = computeFinancialPlan(st, todayISO);
+      const libreAntes = planAntes.outcomeActual.gastoDiarioLibre; // $10,000 * 50% / 5d = $1,000 (el pago del 26-dic lo cubre la quincena del 15-dic en horizonte)
+      assert(libreAntes === 1000, `Gasto libre inicial esperado $1,000, dio ${libreAntes}`);
+
+      // Compra con tarjeta de crédito por $1,500 hoy (después del corte del 5-dic -> va a deuda del siguiente corte)
+      const card = st.tarjetas[0];
+      card.saldoActual = round2(card.saldoActual + 1500);
+      card.comprasSiguienteCorte = round2(card.comprasSiguienteCorte + 1500);
+      st.movimientos.push({
+        id: 'm_cred_14',
+        fecha: todayISO,
+        createdAt: '2026-12-10T15:00:00.000Z',
+        tipo: 'gasto',
+        descripcion: 'Compra a crédito ficticia',
+        monto: 1500,
+        medioPago: 'credito',
+        tarjetaId: 'tc_f14',
+        corteDestino: 'siguiente'
+      });
+
+      const planDespues = computeFinancialPlan(st, todayISO);
+      const usageDespues = computeDailyFreeUsage(st, todayISO);
+
+      assert(planDespues.outcomeActual.gastoDiarioLibre === libreAntes, `Gasto libre no debe reducirse (${libreAntes} vs ${planDespues.outcomeActual.gastoDiarioLibre})`);
+      assert(usageDespues.usadoHoy === 0 && usageDespues.restanteHoy === libreAntes, `Usado hoy debe seguir en $0, dio ${usageDespues.usadoHoy}`);
+      assert(usageDespues.barColor === 'green' && usageDespues.alert === null, 'Gasto con tarjeta de crédito no debe disparar aviso');
+      assert(card.saldoActual === 3500, 'La compra a crédito sí debe subir la deuda de la tarjeta');
+
+      return `[FICTICIO] Compra crédito $1,500 -> deuda tarjeta=$3,500, ${usageDespues.usageText}, gasto libre intacto=$1,000, sin aviso`;
     });
 
     return results;
