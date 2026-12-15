@@ -508,6 +508,12 @@
     .daily-usage-fill.green { background: var(--green); }
     .daily-usage-fill.amber { background: var(--amber); }
     .daily-usage-fill.red { background: var(--red); }
+    .pending-row {
+      padding-left: 10px;
+      border-left: 4px solid var(--amber);
+    }
+    .pending-row.urgency-red { border-left-color: var(--red); }
+    .pending-row.urgency-amber { border-left-color: var(--amber); }
 
     .bento-grid {
       display: grid;
@@ -4061,7 +4067,7 @@
     `;
   }
 
-  function renderPendingCapturesSection(pending, { showAlert = true } = {}) {
+  function renderPendingCapturesSection(pending) {
     if (!pending || !Array.isArray(pending.items) || pending.items.length === 0) {
       return '';
     }
@@ -4071,13 +4077,8 @@
           <h2 class="card-title">Pendientes de captura</h2>
           <span class="pill ${pending.alertLevel || 'amber'}">${pending.count}</span>
         </div>
-        ${showAlert && pending.alertLevel ? `
-          <div class="alert-box ${pending.alertLevel} small mb-2">
-            ${esc(pending.alertMessage)}
-          </div>
-        ` : ''}
         ${pending.items.map(item => `
-          <div class="fitness-row">
+          <div class="fitness-row pending-row urgency-${item.urgency === 'red' ? 'red' : 'amber'}">
             <div class="fitness-row-left" style="flex:1;min-width:0;">
               ${renderRowIcon(item.kind, item.urgency === 'red' ? 'rose' : undefined)}
               <div style="min-width:0;">
@@ -4965,7 +4966,7 @@
           ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 18 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v19 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v20 (100% local)</div>
     `;
   }
 
