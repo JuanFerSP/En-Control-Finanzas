@@ -1186,6 +1186,83 @@
   const LEGACY_STORAGE_KEY = 'jf_finanzas_personal_v1';
   const THEME_STORAGE_KEY = 'soldo_theme_v1';
   const STATE_VERSION = 1;
+  const EXPENSE_CATEGORIES = [
+    'Servicios',
+    'Alimentación',
+    'Transporte',
+    'Salud',
+    'Mascotas',
+    'Compras',
+    'Entretenimiento',
+    'Cultura',
+    'Otro'
+  ];
+
+  function normalizeCategoryKey(str) {
+    return String(str || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function resolveCategoryFromList(rawCat) {
+    const trimmed = String(rawCat || '').trim();
+    if (!trimmed) return '';
+    const key = normalizeCategoryKey(trimmed);
+    const match = EXPENSE_CATEGORIES.find(c => normalizeCategoryKey(c) === key);
+    return match || trimmed;
+  }
+
+  function getMovementCategoryValue(m) {
+    return (m && typeof m.categoria === 'string') ? m.categoria.trim() : '';
+  }
+
+  function getMovementCategoryLabel(m) {
+    return getMovementCategoryValue(m) || 'Sin categoría';
+  }
+
+  function buildExpenseCategoryFilterOptions(movimientos) {
+    const opts = [...EXPENSE_CATEGORIES];
+    const knownKeys = new Set(opts.map(normalizeCategoryKey));
+    for (const m of (movimientos || [])) {
+      const cat = getMovementCategoryValue(m);
+      if (!cat) continue;
+      const key = normalizeCategoryKey(cat);
+      if (!knownKeys.has(key)) {
+        knownKeys.add(key);
+        opts.push(cat);
+      }
+    }
+    return opts;
+  }
+
+  function filterMovementsByCategory(movimientos, filterVal) {
+    const list = Array.isArray(movimientos) ? movimientos : [];
+    if (!filterVal || filterVal === '__todas__') return list;
+    if (filterVal === '__sin_categoria__') {
+      return list.filter(m => !getMovementCategoryValue(m));
+    }
+    const target = String(filterVal).trim();
+    return list.filter(m => getMovementCategoryValue(m) === target);
+  }
+
+  function computeCategorySummary(movimientos) {
+    const map = new Map();
+    let total = 0;
+    for (const m of (movimientos || [])) {
+      if (!m || m.tipo !== 'gasto') continue;
+      const amt = Math.max(0, Number(m.monto) || 0);
+      const label = getMovementCategoryLabel(m);
+      const prev = map.get(label) || { categoria: label, total: 0, count: 0 };
+      prev.total = round2(prev.total + amt);
+      prev.count += 1;
+      map.set(label, prev);
+      total = round2(total + amt);
+    }
+    const rows = Array.from(map.values()).sort((a, b) => {
+      if (b.total !== a.total) return b.total - a.total;
+      return a.categoria.localeCompare(b.categoria);
+    });
+    return { total, rows };
+  }
 
   function applyThemeToDOM(theme) {
     const mode = theme === 'dark' ? 'dark' : 'light';
@@ -3052,7 +3129,7 @@
 
     const medioRaw = String(pickField(obj, 'Medio', 'medio') || '').trim();
     const tarjetaRaw = String(pickField(obj, 'Tarjeta', 'tarjeta') || '').trim();
-    const categoria = String(pickField(obj, 'Categoria', 'categoria') || '').trim();
+    const categoria = resolveCategoryFromList(pickField(obj, 'Categoria', 'categoria'));
     const modalidad = String(pickField(obj, 'Modalidad', 'modalidad') || '').trim();
     const meses = toNumOrNull(pickField(obj, 'Meses', 'meses'));
     const inicioPago = String(pickField(obj, 'InicioPago', 'inicioPago') || '').trim();
@@ -3706,6 +3783,7 @@
   let currentTab = 'inicio';
   let currentObligTab = 'tarjetas'; // 'tarjetas' | 'servicios' | 'semanales' | 'msi'
   let cardSearchQuery = '';
+  let expenseCategoryFilter = '__todas__';
   let walletExpanded = false;
   let walletFrontCardId = null;
   let testReportCache = null;
@@ -4149,6 +4227,11 @@
     const movimientosOrdenados = [...(state.movimientos || [])].sort((a, b) =>
       (b.createdAt || b.fecha).localeCompare(a.createdAt || a.fecha)
     );
+    const categoryOptions = buildExpenseCategoryFilterOptions(movimientosOrdenados);
+    const activeFilter = expenseCategoryFilter || '__todas__';
+    const movimientosFiltrados = filterMovementsByCategory(movimientosOrdenados, activeFilter);
+    const movimientosVisibles = movimientosFiltrados.slice(0, 60);
+    const categorySummary = computeCategorySummary(movimientosVisibles);
 
     return `
       <div class="btn-row wrap-auto mb-2">
@@ -4181,10 +4264,36 @@
         ` : ''}
       </div>
 
-      <div class="section-label">Historial de movimientos (${movimientosOrdenados.length})</div>
-      ${movimientosOrdenados.length === 0
-        ? '<div class="card small text-muted">Aún no hay gastos ni movimientos registrados.</div>'
-        : movimientosOrdenados.slice(0, 60).map(m => {
+      <div class="card compact">
+        <div class="field" style="margin-bottom:${categorySummary.rows.length > 0 ? '10px' : '0'};">
+          <label for="mov-cat-filter">Filtrar por categoría</label>
+          <select id="mov-cat-filter" onchange="onExpenseCategoryFilterChange(this.value)">
+            <option value="__todas__" ${activeFilter === '__todas__' ? 'selected' : ''}>Todas</option>
+            ${categoryOptions.map(c => `<option value="${esc(c)}" ${activeFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            <option value="__sin_categoria__" ${activeFilter === '__sin_categoria__' ? 'selected' : ''}>Sin categoría</option>
+          </select>
+        </div>
+        ${categorySummary.rows.length > 0 ? `
+          <div class="divider"></div>
+          <div class="kv-row mb-1">
+            <span class="k"><strong>Resumen por categoría</strong></span>
+            <span class="v nums">${formatMXN(categorySummary.total)}</span>
+          </div>
+          <div class="kv-list small">
+            ${categorySummary.rows.map(row => `
+              <div class="kv-row">
+                <span class="k">${esc(row.categoria)} (${row.count})</span>
+                <span class="v nums">${formatMXN(row.total)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="section-label">Historial de movimientos (${movimientosFiltrados.length})</div>
+      ${movimientosFiltrados.length === 0
+        ? `<div class="card small text-muted">${movimientosOrdenados.length === 0 ? 'Aún no hay gastos ni movimientos registrados.' : 'Ningún movimiento coincide con esta categoría.'}</div>`
+        : movimientosVisibles.map(m => {
             const medioLabel = {
               nomina: 'Débito nómina',
               transferencia: 'Transferencia',
@@ -4194,6 +4303,9 @@
             const cardName = m.tarjetaId
               ? ((state.tarjetas.find(t => t.id === m.tarjetaId) || {}).nombre || 'Tarjeta')
               : '';
+            const catVal = getMovementCategoryValue(m);
+            const showCat = m.tipo === 'gasto' || Boolean(catVal);
+            const catLabel = getMovementCategoryLabel(m);
             return `
               <div class="item-row">
                 <div class="item-top">
@@ -4205,6 +4317,7 @@
                         ${formatDateMX(m.fecha)} · ${medioLabel}${cardName ? ` (${esc(cardName)})` : ''}
                         ${m.corteDestino ? ` · Corte: ${m.corteDestino === 'actual' ? 'Actual' : 'Siguiente'}` : ''}
                       </div>
+                      ${showCat ? `<div class="mt-1"><span class="pill ${catVal ? 'lavender' : ''}">${esc(catLabel)}</span></div>` : ''}
                     </div>
                   </div>
                   <div class="card-figure nums ${m.tipo === 'ingreso_confirmado' ? 'text-green' : ''}">
@@ -4963,10 +5076,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 18 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 20 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v20 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v21 (100% local)</div>
     `;
   }
 
@@ -5115,6 +5228,13 @@
           </div>
         </div>
         <div class="field">
+          <label>Categoría (opcional)</label>
+          <select id="exp-cat">
+            <option value="">Sin categoría</option>
+            ${EXPENSE_CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
           <label>Medio de pago</label>
           <select id="exp-medio" onchange="onExpenseMedioChange()">
             <option value="nomina">Tarjeta de nómina (débito)</option>
@@ -5206,6 +5326,8 @@
     const monto = round2(Number(document.getElementById('exp-monto').value));
     const fecha = document.getElementById('exp-fecha').value;
     const medioPago = document.getElementById('exp-medio').value;
+    const catEl = document.getElementById('exp-cat');
+    const categoria = catEl ? resolveCategoryFromList(catEl.value) : '';
     const tarjetaId = medioPago === 'credito' ? document.getElementById('exp-card').value : undefined;
     if (!descripcion || monto <= 0) return;
     if (medioPago === 'credito' && !tarjetaId) {
@@ -5242,7 +5364,8 @@
         monto,
         medioPago,
         tarjetaId,
-        corteDestino
+        corteDestino,
+        ...(categoria ? { categoria } : {})
       });
     });
     closeModal();
@@ -6403,6 +6526,11 @@
     render();
   };
 
+  window.onExpenseCategoryFilterChange = function(val) {
+    expenseCategoryFilter = val || '__todas__';
+    render();
+  };
+
   window.openPayrollConfigModal = function() {
     openModal('Configurar quincenas', `
       <form onsubmit="savePayrollConfig(event)">
@@ -7559,6 +7687,79 @@
       assert(el27Feb.count === 0 && el28Feb.count === 1 && el28Feb.items[0].fechaCorteEfectiva === '2026-02-28' && el28Feb.items[0].corteTexto === 'Corte hoy', 'En febrero 2026 un corte día 31 debe usar 2026-02-28');
 
       return `[FICTICIO] Corte 31 en nov -> efectivo 2026-11-30 ("Corte hoy"); en feb -> efectivo 2026-02-28 ("Corte hoy")`;
+    });
+
+    // CASO 19: Categorías de gasto (constante única, Cultura entre Entretenimiento y Otro, sin categoría, categoría personalizada, filtro y resumen)
+    testCase('19. [CIFRAS FICTICIAS] Categorías de gasto: constante única, Cultura, filtro y resumen', (assert) => {
+      const expected = ['Servicios', 'Alimentación', 'Transporte', 'Salud', 'Mascotas', 'Compras', 'Entretenimiento', 'Cultura', 'Otro'];
+      assert(JSON.stringify(EXPENSE_CATEGORIES) === JSON.stringify(expected), `Lista de categorías inesperada: ${JSON.stringify(EXPENSE_CATEGORIES)}`);
+      assert(EXPENSE_CATEGORIES.indexOf('Cultura') === EXPENSE_CATEGORIES.indexOf('Entretenimiento') + 1 && EXPENSE_CATEGORIES.indexOf('Otro') === EXPENSE_CATEGORIES.indexOf('Cultura') + 1, 'Cultura debe estar entre Entretenimiento y Otro');
+
+      const movs = [
+        { id: 'c1', fecha: '2026-12-19', tipo: 'gasto', descripcion: 'Museo ficticio', monto: 220, medioPago: 'efectivo', categoria: 'Cultura' },
+        { id: 'c2', fecha: '2026-12-19', tipo: 'gasto', descripcion: 'Gasto sin cat', monto: 130, medioPago: 'nomina' },
+        { id: 'c3', fecha: '2026-12-19', tipo: 'gasto', descripcion: 'Registro previo', monto: 450, medioPago: 'efectivo', categoria: 'Vacaciones' },
+        { id: 'c4', fecha: '2026-12-19', tipo: 'gasto', descripcion: 'Pago vario', monto: 100, medioPago: 'nomina', categoria: 'Otro' }
+      ];
+
+      assert(getMovementCategoryLabel(movs[0]) === 'Cultura', 'Debe mostrar Cultura');
+      assert(getMovementCategoryLabel(movs[1]) === 'Sin categoría', 'Gasto sin categoría debe mostrarse como "Sin categoría"');
+      assert(getMovementCategoryLabel(movs[2]) === 'Vacaciones', 'Categoría fuera de la lista debe respetarse tal cual, no cambiarse por Otro');
+      assert(getMovementCategoryLabel(movs[3]) === 'Otro', 'Categoría Otro debe permanecer igual');
+
+      const opts = buildExpenseCategoryFilterOptions(movs);
+      assert(opts.includes('Cultura') && opts.includes('Vacaciones'), 'Las opciones de filtro deben incluir Cultura y categorías existentes fuera de la lista');
+
+      assert(filterMovementsByCategory(movs, '__todas__').length === 4, 'Filtro Todas debe mostrar 4');
+      assert(filterMovementsByCategory(movs, 'Cultura').length === 1 && filterMovementsByCategory(movs, 'Cultura')[0].id === 'c1', 'Filtro Cultura debe devolver solo c1');
+      assert(filterMovementsByCategory(movs, '__sin_categoria__').length === 1 && filterMovementsByCategory(movs, '__sin_categoria__')[0].id === 'c2', 'Filtro Sin categoría debe devolver solo c2');
+      assert(filterMovementsByCategory(movs, 'Vacaciones').length === 1 && filterMovementsByCategory(movs, 'Vacaciones')[0].id === 'c3', 'Filtro Vacaciones debe devolver solo c3');
+
+      const sumAll = computeCategorySummary(movs);
+      assert(sumAll.total === 900 && sumAll.rows.length === 4, `Total resumen esperado $900 en 4 categorías, dio ${sumAll.total} en ${sumAll.rows.length}`);
+      assert(sumAll.rows.find(r => r.categoria === 'Cultura').total === 220, 'Resumen Cultura debe sumar 220');
+      assert(sumAll.rows.find(r => r.categoria === 'Sin categoría').total === 130, 'Resumen Sin categoría debe sumar 130');
+      assert(sumAll.rows.find(r => r.categoria === 'Vacaciones').total === 450, 'Resumen Vacaciones debe sumar 450');
+
+      return `[FICTICIO] 9 categorías en orden (Cultura entre Entretenimiento y Otro); filtros y resumen=$900 exacto; "Vacaciones" intacta`;
+    });
+
+    // CASO 20: Respaldo JSON viejo sin categoría y Pegar registro con categoría Cultura / personalizada / sin categoría
+    testCase('20. [CIFRAS FICTICIAS] Respaldo JSON sin categoría e importación desde atajo', (assert) => {
+      const legacy = {
+        config: { quincenaDia1: 15, quincenaDia2: 30, migracionPagoAuto: true },
+        saldos: { nominaManual: 5000, nominaManualAt: '2026-12-01T08:00:00.000Z' },
+        movimientos: [
+          { id: 'old_1', fecha: '2026-12-05', tipo: 'gasto', descripcion: 'Gasto viejo', monto: 250, medioPago: 'efectivo' },
+          { id: 'old_2', fecha: '2026-12-06', tipo: 'gasto', descripcion: 'Gasto viejo Otro', monto: 80, medioPago: 'nomina', categoria: 'Otro' },
+          { id: 'old_3', fecha: '2026-12-07', tipo: 'gasto', descripcion: 'Gasto viejo Custom', monto: 300, medioPago: 'nomina', categoria: 'Inversión' }
+        ]
+      };
+      const norm = normalizeState(legacy);
+      assert(norm.movimientos.length === 3, 'Todos los movimientos viejos deben conservarse');
+      assert(norm.movimientos[0].monto === 250 && getMovementCategoryLabel(norm.movimientos[0]) === 'Sin categoría', 'Gasto viejo sin categoría debe conservar monto y mostrarse como Sin categoría');
+      assert(norm.movimientos[1].categoria === 'Otro' && norm.movimientos[1].monto === 80, 'Registro en Otro debe quedar intacto');
+      assert(norm.movimientos[2].categoria === 'Inversión' && norm.movimientos[2].monto === 300, 'Registro con categoría fuera de la lista debe quedar intacto');
+
+      const parsedCultura = parseShortcutJSON(JSON.stringify({
+        app: 'EnControl', Tipo: 'Gasto', Categoria: 'cultura', Medio: 'Efectivo',
+        Concepto: 'Teatro ficticio', Importe: 400, Fecha: '2026-12-19', UUID: 'uuid-cat-cultura-20'
+      }), norm);
+      assert(parsedCultura.ok && parsedCultura.record.categoria === 'Cultura', 'Debe resolver "cultura" a "Cultura" desde EXPENSE_CATEGORIES');
+
+      const parsedCustom = parseShortcutJSON(JSON.stringify({
+        app: 'EnControl', Tipo: 'Gasto', Categoria: 'Taller especial', Medio: 'Efectivo',
+        Concepto: 'Curso ficticio', Importe: 600, Fecha: '2026-12-19', UUID: 'uuid-cat-custom-20'
+      }), norm);
+      assert(parsedCustom.ok && parsedCustom.record.categoria === 'Taller especial', 'Categoría no listada desde el atajo debe respetarse tal cual');
+
+      const parsedEmpty = parseShortcutJSON(JSON.stringify({
+        app: 'EnControl', Tipo: 'Gasto', Medio: 'Efectivo',
+        Concepto: 'Sin cat atajo', Importe: 90, Fecha: '2026-12-19', UUID: 'uuid-cat-empty-20'
+      }), norm);
+      assert(parsedEmpty.ok && parsedEmpty.record.categoria === '', 'JSON del atajo sin categoría debe seguir siendo válido');
+
+      return `[FICTICIO] JSON viejo cargado sin pérdidas; atajo: "cultura"->"Cultura", "Taller especial" intacta, sin categoría OK`;
     });
 
     return results;
