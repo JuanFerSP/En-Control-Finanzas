@@ -1019,6 +1019,34 @@
       pointer-events: none;
     }
     .cc-card.paid-dim { opacity: 0.85; }
+    .cc-card-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .cc-face-fallback {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+    .cc-card.has-img {
+      border-color: rgba(0, 0, 0, 0.08);
+      padding: 0;
+    }
+    .cc-card.has-img .cc-face-fallback {
+      display: none;
+    }
     .cc-top {
       display: flex;
       align-items: flex-start;
@@ -1637,24 +1665,48 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;vertical-align:-3px;" aria-hidden="true">${body}</svg>`;
   }
 
+  const CARD_IMAGE_FILES = [
+    'likeu-visa.jpg',
+    'fiesta-rewards.jpg',
+    'mercado-libre.jpg',
+    'palacio-hierro.jpg',
+    'likeu-mastercard.jpg',
+    'bbva-azul.jpg',
+    'banamex-costco.jpg',
+    'banamex-oro.jpg',
+    'didi.jpg',
+    'nu.jpg',
+    'rappi.jpg',
+    'banamex-joy.jpg'
+  ];
+
+  function getCardImagePath(card) {
+    const raw = card && typeof card.imagen === 'string' ? card.imagen.trim() : '';
+    if (!raw) return null;
+    let file = raw.replace(/^img\//i, '').trim();
+    if (!file || file.includes('..') || file.includes('/') || file.includes('\\')) return null;
+    if (!/\.(jpe?g|png|webp)$/i.test(file)) file += '.jpg';
+    return 'img/' + file;
+  }
+
   const CARD_TYPES = ['Clásica', 'Oro', 'Platino', 'Digital', 'Departamental', 'Negocios'];
 
   const MX_CARD_BRANDS = [
-    { id: 'bbva_azul',       banco: 'BBVA',              nombre: 'BBVA Azul',              tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro' },
-    { id: 'bbva_oro',        banco: 'BBVA',              nombre: 'BBVA Oro',               tipoTarjeta: 'Oro',           colorGradiente: 'bronce' },
-    { id: 'banamex_clasica', banco: 'Banamex',           nombre: 'Banamex Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'celeste' },
-    { id: 'banamex_oro',     banco: 'Banamex',           nombre: 'Banamex Oro',            tipoTarjeta: 'Oro',           colorGradiente: 'dorado' },
-    { id: 'santander_likeu', banco: 'Santander',         nombre: 'Santander LikeU',        tipoTarjeta: 'Digital',       colorGradiente: 'carmesi' },
-    { id: 'banorte_clasica', banco: 'Banorte',           nombre: 'Banorte Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'olivo' },
-    { id: 'hsbc_2now',       banco: 'HSBC',              nombre: 'HSBC 2Now',              tipoTarjeta: 'Clásica',       colorGradiente: 'grafito' },
-    { id: 'nu',              banco: 'Nu',                nombre: 'Nu',                     tipoTarjeta: 'Digital',       colorGradiente: 'amatista' },
-    { id: 'liverpool',       banco: 'Liverpool',         nombre: 'Liverpool',              tipoTarjeta: 'Departamental', colorGradiente: 'fucsia' },
-    { id: 'palacio',         banco: 'Palacio de Hierro', nombre: 'Palacio de Hierro',      tipoTarjeta: 'Departamental', colorGradiente: 'indigo' },
-    { id: 'mercadopago',     banco: 'Mercado Pago',      nombre: 'Mercado Pago',           tipoTarjeta: 'Digital',       colorGradiente: 'turquesa' },
-    { id: 'plata',           banco: 'Plata',             nombre: 'Plata Card',             tipoTarjeta: 'Digital',       colorGradiente: 'obsidiana' },
-    { id: 'rappi',           banco: 'Rappi',             nombre: 'RappiCard',              tipoTarjeta: 'Digital',       colorGradiente: 'borgona' },
-    { id: 'didi',            banco: 'DiDi',              nombre: 'DiDi Card',              tipoTarjeta: 'Digital',       colorGradiente: 'coral' },
-    { id: 'stori',           banco: 'Stori',             nombre: 'Stori',                  tipoTarjeta: 'Clásica',       colorGradiente: 'esmeralda' }
+    { id: 'bbva_azul',       banco: 'BBVA',              nombre: 'BBVA Azul',              tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro',    imagen: 'bbva-azul.jpg' },
+    { id: 'bbva_oro',        banco: 'BBVA',              nombre: 'BBVA Oro',               tipoTarjeta: 'Oro',           colorGradiente: 'bronce',    imagen: '' },
+    { id: 'banamex_clasica', banco: 'Banamex',           nombre: 'Banamex Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'celeste',   imagen: '' },
+    { id: 'banamex_oro',     banco: 'Banamex',           nombre: 'Banamex Oro',            tipoTarjeta: 'Oro',           colorGradiente: 'dorado',    imagen: 'banamex-oro.jpg' },
+    { id: 'santander_likeu', banco: 'Santander',         nombre: 'Santander LikeU',        tipoTarjeta: 'Digital',       colorGradiente: 'carmesi',   imagen: '' },
+    { id: 'banorte_clasica', banco: 'Banorte',           nombre: 'Banorte Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'olivo',     imagen: '' },
+    { id: 'hsbc_2now',       banco: 'HSBC',              nombre: 'HSBC 2Now',              tipoTarjeta: 'Clásica',       colorGradiente: 'grafito',   imagen: '' },
+    { id: 'nu',              banco: 'Nu',                nombre: 'Nu',                     tipoTarjeta: 'Digital',       colorGradiente: 'amatista',  imagen: 'nu.jpg' },
+    { id: 'liverpool',       banco: 'Liverpool',         nombre: 'Liverpool',              tipoTarjeta: 'Departamental', colorGradiente: 'fucsia',    imagen: '' },
+    { id: 'palacio',         banco: 'Palacio de Hierro', nombre: 'Palacio de Hierro',      tipoTarjeta: 'Departamental', colorGradiente: 'indigo',    imagen: 'palacio-hierro.jpg' },
+    { id: 'mercadopago',     banco: 'Mercado Pago',      nombre: 'Mercado Pago',           tipoTarjeta: 'Digital',       colorGradiente: 'turquesa',  imagen: '' },
+    { id: 'plata',           banco: 'Plata',             nombre: 'Plata Card',             tipoTarjeta: 'Digital',       colorGradiente: 'obsidiana', imagen: '' },
+    { id: 'rappi',           banco: 'Rappi',             nombre: 'RappiCard',              tipoTarjeta: 'Digital',       colorGradiente: 'borgona',   imagen: 'rappi.jpg' },
+    { id: 'didi',            banco: 'DiDi',              nombre: 'DiDi Card',              tipoTarjeta: 'Digital',       colorGradiente: 'coral',     imagen: 'didi.jpg' },
+    { id: 'stori',           banco: 'Stori',             nombre: 'Stori',                  tipoTarjeta: 'Clásica',       colorGradiente: 'esmeralda', imagen: '' }
   ];
 
   function filterCardBrands(query) {
@@ -2465,7 +2517,11 @@
       ingresos: Array.isArray(raw.ingresos) ? raw.ingresos : [],
       tarjetas: Array.isArray(raw.tarjetas)
         ? raw.tarjetas.map(t => (t && typeof t === 'object')
-            ? { ...t, historial: Array.isArray(t.historial) ? [...t.historial] : [] }
+            ? {
+                ...t,
+                imagen: typeof t.imagen === 'string' ? t.imagen.trim() : '',
+                historial: Array.isArray(t.historial) ? [...t.historial] : []
+              }
             : t)
         : [],
       msi: Array.isArray(raw.msi) ? raw.msi : [],
@@ -4488,6 +4544,7 @@
           const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
           const enCeros = Boolean(t.estaEnCeros);
           const grad = getCardGradient(t, i);
+          const cardImgPath = getCardImagePath(t);
           const typeLabel = getCardTypeLabel(t);
           const statusCls = enCeros ? 'ok' : ((t.pagado || sinDeuda) ? 'ok' : 'pend');
           const statusTxt = enCeros ? 'En ceros' : (t.pagado ? 'Pagado: Sí' : (sinDeuda ? 'No hay deuda' : 'Pendiente'));
@@ -4500,21 +4557,24 @@
           return `
             <div class="cc-wallet-item" data-y-collapsed="${yCollapsed}" data-scale-collapsed="${scaleCollapsed}" data-y-expanded="${yExpanded}"
                  style="z-index:${i + 1}; transform:${transformVal};">
-              <button type="button" class="cc-card ${t.pagado ? 'paid-dim' : ''} ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css};" onclick="onWalletCardTap('${t.id}', event)">
-                <div class="cc-top">
-                  <div class="cc-name">${esc(t.nombre)}</div>
-                  ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
-                </div>
-                <div class="cc-mid">
-                  ${renderGenericChipSVG()}
-                  <span class="cc-badge ${statusCls}">${statusTxt}</span>
-                </div>
-                <div class="cc-bottom">
-                  <div>
-                    <div class="cc-debt-lbl">Deuda total</div>
-                    <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXNShort(deudaVal)}</div>
+              <button type="button" class="cc-card ${cardImgPath ? 'has-img' : ''} ${t.pagado ? 'paid-dim' : ''} ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css};" onclick="onWalletCardTap('${t.id}', event)">
+                ${cardImgPath ? `<img class="cc-card-img" src="${esc(cardImgPath)}" alt="${esc(t.nombre)}" loading="lazy" onerror="this.parentElement.classList.remove('has-img');this.remove();">` : ''}
+                <div class="cc-face-fallback">
+                  <div class="cc-top">
+                    <div class="cc-name">${esc(t.nombre)}</div>
+                    ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
                   </div>
-                  <div class="cc-tap-hint">${walletExpanded || n === 1 ? 'Toca para detalle ›' : 'MXN'}</div>
+                  <div class="cc-mid">
+                    ${renderGenericChipSVG()}
+                    <span class="cc-badge ${statusCls}">${statusTxt}</span>
+                  </div>
+                  <div class="cc-bottom">
+                    <div>
+                      <div class="cc-debt-lbl">Deuda total</div>
+                      <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXNShort(deudaVal)}</div>
+                    </div>
+                    <div class="cc-tap-hint">${walletExpanded || n === 1 ? 'Toca para detalle ›' : 'MXN'}</div>
+                  </div>
                 </div>
               </button>
             </div>
@@ -5471,18 +5531,22 @@
     const pagarAntesTxt = timeline.pago.fecha ? formatDateMX(timeline.pago.fecha) : 'Sin fecha';
     const mejorDiaTxt = timeline.mejorDia.fecha ? formatDateMX(timeline.mejorDia.fecha) : 'Sin fecha';
 
+    const cardImgPath = getCardImagePath(t);
     openModal(t.nombre || 'Detalle de tarjeta', `
-      <div class="cc-card ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css}; min-height:136px; height:auto; margin-bottom:10px; cursor:default;">
-        <div class="cc-top">
-          <div class="cc-name">${esc(t.nombre)}</div>
-          ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
-        </div>
-        <div class="cc-bottom" style="margin-top:16px;">
-          <div>
-            <div class="cc-debt-lbl">Deuda total</div>
-            <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXN(deudaVal)}</div>
+      <div class="cc-card ${cardImgPath ? 'has-img' : ''} ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css}; ${cardImgPath ? 'height:190px; min-height:190px;' : 'min-height:136px; height:auto;'} margin-bottom:10px; cursor:default;">
+        ${cardImgPath ? `<img class="cc-card-img" src="${esc(cardImgPath)}" alt="${esc(t.nombre)}" onerror="this.parentElement.classList.remove('has-img');this.style.height='auto';this.style.minHeight='136px';this.remove();">` : ''}
+        <div class="cc-face-fallback">
+          <div class="cc-top">
+            <div class="cc-name">${esc(t.nombre)}</div>
+            ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
           </div>
-          ${renderGenericChipSVG()}
+          <div class="cc-bottom" style="margin-top:16px;">
+            <div>
+              <div class="cc-debt-lbl">Deuda total</div>
+              <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXN(deudaVal)}</div>
+            </div>
+            ${renderGenericChipSVG()}
+          </div>
         </div>
       </div>
 
@@ -6004,7 +6068,7 @@
           ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 24 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v25 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v26 (100% local)</div>
     `;
   }
 
@@ -6902,9 +6966,11 @@
     const bancoEl = document.getElementById('ob-banco');
     const nombreEl = document.getElementById('ob-nombre');
     const tipoEl = document.getElementById('ob-tipo');
+    const imgEl = document.getElementById('ob-imagen');
     if (bancoEl) bancoEl.value = b.banco;
     if (nombreEl) nombreEl.value = b.nombre;
     if (tipoEl) tipoEl.value = b.tipoTarjeta;
+    if (imgEl && b.imagen) imgEl.value = b.imagen;
     selectCardGradient(b.colorGradiente);
   };
 
@@ -6912,8 +6978,10 @@
     const searchEl = document.getElementById('ob-brand-search');
     const bancoEl = document.getElementById('ob-banco');
     const nombreEl = document.getElementById('ob-nombre');
+    const imgEl = document.getElementById('ob-imagen');
     if (searchEl) searchEl.value = '';
     if (bancoEl) bancoEl.value = '';
+    if (imgEl) imgEl.value = '';
     if (nombreEl) { nombreEl.value = ''; if (nombreEl.focus) nombreEl.focus(); }
     renderBrandPickerGrid('');
   };
@@ -6955,6 +7023,14 @@
             </div>
           </div>
           <div class="field"><label>Nombre de la tarjeta (Descripción)</label><input type="text" id="ob-nombre" value="${esc(t.nombre || '')}" placeholder="Ej. BBVA Oro, Liverpool, Nu" required></div>
+          <div class="field">
+            <label>Imagen de la tarjeta (archivo en img/)</label>
+            <select id="ob-imagen">
+              <option value="" ${!(t.imagen || '').trim() ? 'selected' : ''}>Usar color sólido (sin imagen)</option>
+              ${CARD_IMAGE_FILES.map(f => `<option value="${esc(f)}" ${(t.imagen || '').trim() === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}
+              ${(t.imagen && !CARD_IMAGE_FILES.includes(t.imagen.trim())) ? `<option value="${esc(t.imagen.trim())}" selected>${esc(t.imagen.trim())}</option>` : ''}
+            </select>
+          </div>
           <div class="field">
             <label>Color de la tarjeta</label>
             <input type="hidden" id="ob-color" value="${esc(selectedGrad)}">
@@ -7106,12 +7182,14 @@
 
         const bancoEl = document.getElementById('ob-banco');
         const tipoEl = document.getElementById('ob-tipo');
+        const imgEl = document.getElementById('ob-imagen');
         const prevEnCeros = idx >= 0 ? Boolean(s.tarjetas[idx].estaEnCeros) : false;
         const payload = {
           id: id || uid('tc'),
           nombre: document.getElementById('ob-nombre').value.trim(),
           banco: bancoEl ? bancoEl.value.trim() : (idx >= 0 ? (s.tarjetas[idx].banco || '') : ''),
           tipoTarjeta: tipoEl ? tipoEl.value : (idx >= 0 ? (s.tarjetas[idx].tipoTarjeta || 'Clásica') : 'Clásica'),
+          imagen: imgEl ? imgEl.value.trim() : (idx >= 0 ? (s.tarjetas[idx].imagen || '') : ''),
           estaEnCeros: prevEnCeros,
           colorGradiente: (document.getElementById('ob-color') && document.getElementById('ob-color').value) || 'esmeralda',
           periodoInicio: document.getElementById('ob-pinicio').value,
