@@ -706,6 +706,8 @@
     .btn.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
     [data-theme="dark"] .btn.amber { background: var(--amber); border-color: var(--amber); color: #1f1300; }
     .btn.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+    .btn.outline { background: transparent; border: 1px solid var(--card-border); color: var(--text); }
+    [data-theme="dark"] .btn.outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .btn.sm { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; border-radius: 999px; }
     .btn.block { width: 100%; }
 
@@ -1593,14 +1595,21 @@
   })();
 
   const CARD_GRADIENTS = [
-    { id: 'esmeralda', nombre: 'Esmeralda', css: '#166534', solid: '#166534' },
-    { id: 'obsidiana', nombre: 'Obsidiana', css: '#272E3B', solid: '#272E3B' },
-    { id: 'zafiro',    nombre: 'Zafiro',    css: '#1D4ED8', solid: '#1D4ED8' },
+    { id: 'esmeralda', nombre: 'Esmeralda', css: '#15803D', solid: '#15803D' },
+    { id: 'obsidiana', nombre: 'Obsidiana', css: '#111827', solid: '#111827' },
+    { id: 'zafiro',    nombre: 'Zafiro',    css: '#1E40AF', solid: '#1E40AF' },
     { id: 'turquesa',  nombre: 'Turquesa',  css: '#0F766E', solid: '#0F766E' },
-    { id: 'borgona',   nombre: 'Borgoña',   css: '#9F1239', solid: '#9F1239' },
-    { id: 'amatista',  nombre: 'Amatista',  css: '#6D28D9', solid: '#6D28D9' },
-    { id: 'bronce',    nombre: 'Bronce',    css: '#A16207', solid: '#A16207' },
-    { id: 'grafito',   nombre: 'Grafito',   css: '#3F4652', solid: '#3F4652' }
+    { id: 'borgona',   nombre: 'Borgoña',   css: '#881337', solid: '#881337' },
+    { id: 'amatista',  nombre: 'Amatista',  css: '#7C3AED', solid: '#7C3AED' },
+    { id: 'bronce',    nombre: 'Bronce',    css: '#78350F', solid: '#78350F' },
+    { id: 'grafito',   nombre: 'Grafito',   css: '#475569', solid: '#475569' },
+    { id: 'celeste',   nombre: 'Celeste',   css: '#0369A1', solid: '#0369A1' },
+    { id: 'olivo',     nombre: 'Olivo',     css: '#4D7C0F', solid: '#4D7C0F' },
+    { id: 'dorado',    nombre: 'Dorado',    css: '#A16207', solid: '#A16207' },
+    { id: 'coral',     nombre: 'Coral',     css: '#EA580C', solid: '#EA580C' },
+    { id: 'carmesi',   nombre: 'Carmesí',   css: '#DC2626', solid: '#DC2626' },
+    { id: 'fucsia',    nombre: 'Fucsia',    css: '#BE185D', solid: '#BE185D' },
+    { id: 'indigo',    nombre: 'Índigo',    css: '#312E81', solid: '#312E81' }
   ];
 
   function renderPiggyEmptySVG() {
@@ -1633,19 +1642,19 @@
   const MX_CARD_BRANDS = [
     { id: 'bbva_azul',       banco: 'BBVA',              nombre: 'BBVA Azul',              tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro' },
     { id: 'bbva_oro',        banco: 'BBVA',              nombre: 'BBVA Oro',               tipoTarjeta: 'Oro',           colorGradiente: 'bronce' },
-    { id: 'banamex_clasica', banco: 'Banamex',           nombre: 'Banamex Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro' },
-    { id: 'banamex_oro',     banco: 'Banamex',           nombre: 'Banamex Oro',            tipoTarjeta: 'Oro',           colorGradiente: 'bronce' },
-    { id: 'santander_likeu', banco: 'Santander',         nombre: 'Santander LikeU',        tipoTarjeta: 'Digital',       colorGradiente: 'borgona' },
-    { id: 'banorte_clasica', banco: 'Banorte',           nombre: 'Banorte Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'borgona' },
+    { id: 'banamex_clasica', banco: 'Banamex',           nombre: 'Banamex Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'celeste' },
+    { id: 'banamex_oro',     banco: 'Banamex',           nombre: 'Banamex Oro',            tipoTarjeta: 'Oro',           colorGradiente: 'dorado' },
+    { id: 'santander_likeu', banco: 'Santander',         nombre: 'Santander LikeU',        tipoTarjeta: 'Digital',       colorGradiente: 'carmesi' },
+    { id: 'banorte_clasica', banco: 'Banorte',           nombre: 'Banorte Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'olivo' },
     { id: 'hsbc_2now',       banco: 'HSBC',              nombre: 'HSBC 2Now',              tipoTarjeta: 'Clásica',       colorGradiente: 'grafito' },
     { id: 'nu',              banco: 'Nu',                nombre: 'Nu',                     tipoTarjeta: 'Digital',       colorGradiente: 'amatista' },
-    { id: 'liverpool',       banco: 'Liverpool',         nombre: 'Liverpool',              tipoTarjeta: 'Departamental', colorGradiente: 'borgona' },
-    { id: 'palacio',         banco: 'Palacio de Hierro', nombre: 'Palacio de Hierro',      tipoTarjeta: 'Departamental', colorGradiente: 'bronce' },
-    { id: 'mercadopago',     banco: 'Mercado Pago',      nombre: 'Mercado Pago',           tipoTarjeta: 'Digital',       colorGradiente: 'zafiro' },
+    { id: 'liverpool',       banco: 'Liverpool',         nombre: 'Liverpool',              tipoTarjeta: 'Departamental', colorGradiente: 'fucsia' },
+    { id: 'palacio',         banco: 'Palacio de Hierro', nombre: 'Palacio de Hierro',      tipoTarjeta: 'Departamental', colorGradiente: 'indigo' },
+    { id: 'mercadopago',     banco: 'Mercado Pago',      nombre: 'Mercado Pago',           tipoTarjeta: 'Digital',       colorGradiente: 'turquesa' },
     { id: 'plata',           banco: 'Plata',             nombre: 'Plata Card',             tipoTarjeta: 'Digital',       colorGradiente: 'obsidiana' },
     { id: 'rappi',           banco: 'Rappi',             nombre: 'RappiCard',              tipoTarjeta: 'Digital',       colorGradiente: 'borgona' },
-    { id: 'didi',            banco: 'DiDi',              nombre: 'DiDi Card',              tipoTarjeta: 'Digital',       colorGradiente: 'bronce' },
-    { id: 'stori',           banco: 'Stori',             nombre: 'Stori',                  tipoTarjeta: 'Clásica',       colorGradiente: 'turquesa' }
+    { id: 'didi',            banco: 'DiDi',              nombre: 'DiDi Card',              tipoTarjeta: 'Digital',       colorGradiente: 'coral' },
+    { id: 'stori',           banco: 'Stori',             nombre: 'Stori',                  tipoTarjeta: 'Clásica',       colorGradiente: 'esmeralda' }
   ];
 
   function filterCardBrands(query) {
@@ -4399,18 +4408,21 @@
       : todayISO;
     document.getElementById('header-date-sub').textContent = `SOLDO · ${fechaHdr}`;
 
-    // Header pill (Apple Fitness status badge)
+    // Header pill (se oculta "En alerta" en todas las pantallas; el aviso queda en Anillos)
     const pill = document.getElementById('header-mode-pill');
     if (plan.heroStatus === 'red') {
-      pill.textContent = 'En alerta';
-      pill.className = 'pill red';
+      pill.textContent = '';
+      pill.style.display = 'none';
     } else if (plan.modoAhorroActivo) {
+      pill.style.display = '';
       pill.textContent = 'Modo Ahorro';
       pill.className = 'pill purple';
     } else if (plan.heroStatus === 'amber') {
+      pill.style.display = '';
       pill.textContent = 'Revisar datos';
       pill.className = 'pill amber';
     } else {
+      pill.style.display = '';
       pill.textContent = 'Al día';
       pill.className = 'pill green';
     }
@@ -4491,7 +4503,7 @@
               <button type="button" class="cc-card ${t.pagado ? 'paid-dim' : ''} ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css};" onclick="onWalletCardTap('${t.id}', event)">
                 <div class="cc-top">
                   <div class="cc-name">${esc(t.nombre)}</div>
-                  <span class="cc-type-badge">${esc(typeLabel)}</span>
+                  ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
                 </div>
                 <div class="cc-mid">
                   ${renderGenericChipSVG()}
@@ -4884,7 +4896,7 @@
           <strong>Depósito retrasado (${p.diasRetraso} ${p.diasRetraso === 1 ? 'día' : 'días'}):</strong>
           Quincena del <strong>${formatDateMX(p.fechaEsperada)}</strong> sin confirmar (no cuenta en tu saldo).
           <div class="mt-1">
-            <button class="btn sm primary" onclick="openConfirmPaydayModal('${p.fechaEsperada}')">Ya cayó — Confirmar</button>
+            <button class="btn sm outline" onclick="openConfirmPaydayModal('${p.fechaEsperada}')">Ya cayó — Confirmar</button>
           </div>
         </div>
       `).join('')}
@@ -4894,7 +4906,7 @@
           <strong>Hoy toca quincena (${formatDateShortMX(plan.todayPaydayPending.fechaEsperada)}):</strong>
           El depósito de hoy NO cuenta hasta confirmarlo.
           <div class="mt-1">
-            <button class="btn sm primary" onclick="openConfirmPaydayModal('${plan.todayPaydayPending.fechaEsperada}')">Confirmar quincena</button>
+            <button class="btn sm outline" onclick="openConfirmPaydayModal('${plan.todayPaydayPending.fechaEsperada}')">Confirmar quincena</button>
           </div>
         </div>
       ` : ''}
@@ -5077,22 +5089,29 @@
     if (plan.timelineConSemaforo.length === 0) {
       return `<div class="empty-state">${renderPiggyEmptySVG()}<div class="small text-muted">Sin pagos pendientes dentro del horizonte. Toca "Agregar tarjeta" o entra a <strong>Pagos</strong> para capturar tus compromisos.</div></div>`;
     }
-    return plan.timelineConSemaforo.map(ob => {
+    const items = plan.timelineConSemaforo;
+    let highlightIdx = items.findIndex(ob => ob.fechaLimite && diffDaysISO(plan.todayISO, ob.fechaLimite) < 0);
+    if (highlightIdx === -1) {
+      highlightIdx = items.findIndex(ob => ob.semaforo !== 'green');
+    }
+
+    return items.map((ob, idx) => {
       const daysLeft = ob.fechaLimite ? diffDaysISO(plan.todayISO, ob.fechaLimite) : null;
       const dueTxt = daysLeft === null
         ? 'Sin fecha límite'
         : (daysLeft < 0 ? `Venció hace ${Math.abs(daysLeft)}d` : (daysLeft === 0 ? 'Vence hoy' : `Vence en ${daysLeft}d`));
       const semTxt = ob.semaforo === 'green' ? 'Cubierto' : (ob.semaforo === 'amber' ? 'Faltan datos / justo' : 'No alcanza');
       const semColor = ob.semaforo === 'green' ? 'text-green' : (ob.semaforo === 'amber' ? 'text-amber' : 'text-red');
+      const payBtnCls = idx === highlightIdx ? 'btn sm violet' : 'btn sm outline';
 
       return `
         <div class="fitness-row">
           <div class="fitness-row-left" onclick="openEditObligationModal('${ob.kind}','${ob.id}')" style="cursor:pointer;flex:1;">
             ${renderRowIcon(ob.kind)}
             <div style="min-width:0;">
-              <div class="item-title" style="display:flex;align-items:center;gap:6px;">
-                <span class="dot ${ob.semaforo}"></span>
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ob.nombre)}</span>
+              <div class="item-title" style="display:flex;align-items:flex-start;gap:6px;">
+                <span class="dot ${ob.semaforo}" style="margin-top:6px;flex:0 0 auto;"></span>
+                <span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;white-space:normal;">${esc(ob.nombre)}</span>
               </div>
               <div class="xs text-muted">
                 ${dueTxt} · <span class="${semColor}">${semTxt}</span>
@@ -5100,12 +5119,12 @@
               ${ob.notaImporte ? `<div class="xs text-amber">${esc(ob.notaImporte)}</div>` : ''}
             </div>
           </div>
-          <div style="text-align:right;display:flex;align-items:center;gap:8px;">
+          <div style="text-align:right;display:flex;align-items:center;gap:8px;flex-shrink:0;">
             <div>
               <div class="card-figure nums">${ob.missingAmount ? 'Capturar' : formatMXNShort(ob.importe)}</div>
               <div class="xs text-muted nums">Proy ${formatMXNShort(ob.saldoDespues)}</div>
             </div>
-            <button class="btn sm primary" onclick="openMarkPaidModal('${ob.kind}','${ob.id}')">Pagar</button>
+            <button class="${payBtnCls}" onclick="openMarkPaidModal('${ob.kind}','${ob.id}')">Pagar</button>
           </div>
         </div>
       `;
@@ -5456,7 +5475,7 @@
       <div class="cc-card ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css}; min-height:136px; height:auto; margin-bottom:10px; cursor:default;">
         <div class="cc-top">
           <div class="cc-name">${esc(t.nombre)}</div>
-          <span class="cc-type-badge">${esc(typeLabel)}</span>
+          ${typeLabel !== 'Clásica' ? `<span class="cc-type-badge">${esc(typeLabel)}</span>` : ''}
         </div>
         <div class="cc-bottom" style="margin-top:16px;">
           <div>
@@ -5985,7 +6004,7 @@
           ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 24 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v24 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v25 (100% local)</div>
     `;
   }
 
