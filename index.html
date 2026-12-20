@@ -1123,6 +1123,265 @@
       background: var(--toast-danger-bg);
       border-color: var(--toast-danger-border);
     }
+
+    /* Paso 6: Billetera (tira semanal, patrón tarjetas, línea de tiempo, calendario, marcas, switch) */
+    .week-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .week-strip::-webkit-scrollbar { display: none; }
+    .week-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 8px 13px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+    .week-chip:active { transform: scale(0.97); }
+    .week-chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .week-chip-day {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    [data-theme="dark"] .week-chip-day { color: var(--green); }
+    .week-chip-name {
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cc-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(125deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 14px);
+      pointer-events: none;
+    }
+    .cc-card.en-ceros {
+      opacity: 0.56;
+      filter: saturate(0.35);
+    }
+    .cc-type-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .card-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      padding-left: 4px;
+    }
+    .tl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tl-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .tl-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tl-dot.pago { background: var(--red); }
+    .tl-dot.corte { background: var(--text-soft); }
+    .tl-dot.mejor { background: var(--green); }
+    .tl-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .tl-date {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .tl-days {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tl-days.pago { color: var(--red-text); }
+    .tl-days.corte { color: var(--text-muted); }
+    .tl-days.mejor { color: var(--green-text); }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .switch-btn {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: var(--track);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.18s ease;
+    }
+    [data-theme="dark"] .switch-btn { background: var(--surface-3); }
+    .switch-btn.on { background: var(--accent); }
+    .switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.18s ease;
+    }
+    .switch-btn.on .switch-knob { transform: translateX(20px); }
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+    .brand-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      min-width: 0;
+    }
+    .brand-chip:active { transform: scale(0.98); }
+    .brand-chip-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .brand-chip-txt {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cal-head-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cal-day {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-2);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+    .cal-day.today {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .cal-day.selected {
+      background: var(--lavender);
+      border-color: var(--accent);
+      color: var(--lavender-fg);
+    }
+    .cal-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 6px;
+    }
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .cal-dot.pago { background: var(--red); }
+    .cal-dot.corte { background: var(--text-soft); }
+    .cal-dot.quincena { background: var(--green); }
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .cal-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
   </style>
 </head>
 <body>
@@ -1146,19 +1405,19 @@
 
     <nav class="tab-bar" id="tab-bar">
       <button class="tab-btn active" data-tab="inicio" onclick="switchTab('inicio')">
-        <span class="ico">◎</span><span>Resumen</span>
+        <span class="ico">💳</span><span>Wallet</span>
       </button>
       <button class="tab-btn" data-tab="movimientos" onclick="switchTab('movimientos')">
         <span class="ico">💸</span><span>Gastos</span>
       </button>
-      <button class="tab-btn" data-tab="obligaciones" onclick="switchTab('obligaciones')">
-        <span class="ico">💳</span><span>Pagos</span>
+      <button class="tab-btn" data-tab="podio" onclick="switchTab('podio')">
+        <span class="ico">🏆</span><span>Podio</span>
       </button>
-      <button class="tab-btn" data-tab="deudas" onclick="switchTab('deudas')">
-        <span class="ico">🎯</span><span>Deudas</span>
+      <button class="tab-btn" data-tab="calendario" onclick="switchTab('calendario')">
+        <span class="ico">📅</span><span>Calendario</span>
       </button>
       <button class="tab-btn" data-tab="mas" onclick="switchTab('mas')">
-        <span class="ico">⚙️</span><span>Más</span>
+        <span class="ico">⚙️</span><span>Ajustes</span>
       </button>
     </nav>
   </div>
@@ -1295,15 +1554,226 @@
   })();
 
   const CARD_GRADIENTS = [
-    { id: 'esmeralda', nombre: 'Esmeralda', css: 'linear-gradient(135deg, #0b3b24 0%, #166534 55%, #071f13 100%)' },
-    { id: 'obsidiana', nombre: 'Obsidiana', css: 'linear-gradient(135deg, #1b2230 0%, #2b3547 55%, #0f131b 100%)' },
-    { id: 'zafiro',    nombre: 'Zafiro',    css: 'linear-gradient(135deg, #0c2647 0%, #1d4ed8 58%, #07142b 100%)' },
-    { id: 'turquesa',  nombre: 'Turquesa',  css: 'linear-gradient(135deg, #0b393c 0%, #0f766e 58%, #061f22 100%)' },
-    { id: 'borgona',   nombre: 'Borgoña',   css: 'linear-gradient(135deg, #4a0e22 0%, #9f1239 58%, #260611 100%)' },
-    { id: 'amatista',  nombre: 'Amatista',  css: 'linear-gradient(135deg, #2d115e 0%, #6d28d9 58%, #160733 100%)' },
-    { id: 'bronce',    nombre: 'Bronce',    css: 'linear-gradient(135deg, #422909 0%, #a16207 58%, #241504 100%)' },
-    { id: 'grafito',   nombre: 'Grafito',   css: 'linear-gradient(135deg, #1f2937 0%, #4b5563 55%, #111827 100%)' }
+    { id: 'esmeralda', nombre: 'Esmeralda', css: 'linear-gradient(135deg, #0b3b24 0%, #166534 55%, #071f13 100%)', solid: '#166534' },
+    { id: 'obsidiana', nombre: 'Obsidiana', css: 'linear-gradient(135deg, #1b2230 0%, #2b3547 55%, #0f131b 100%)', solid: '#2b3547' },
+    { id: 'zafiro',    nombre: 'Zafiro',    css: 'linear-gradient(135deg, #0c2647 0%, #1d4ed8 58%, #07142b 100%)', solid: '#1d4ed8' },
+    { id: 'turquesa',  nombre: 'Turquesa',  css: 'linear-gradient(135deg, #0b393c 0%, #0f766e 58%, #061f22 100%)', solid: '#0f766e' },
+    { id: 'borgona',   nombre: 'Borgoña',   css: 'linear-gradient(135deg, #4a0e22 0%, #9f1239 58%, #260611 100%)', solid: '#9f1239' },
+    { id: 'amatista',  nombre: 'Amatista',  css: 'linear-gradient(135deg, #2d115e 0%, #6d28d9 58%, #160733 100%)', solid: '#6d28d9' },
+    { id: 'bronce',    nombre: 'Bronce',    css: 'linear-gradient(135deg, #422909 0%, #a16207 58%, #241504 100%)', solid: '#a16207' },
+    { id: 'grafito',   nombre: 'Grafito',   css: 'linear-gradient(135deg, #1f2937 0%, #4b5563 55%, #111827 100%)', solid: '#4b5563' }
   ];
+
+  const CARD_TYPES = ['Clásica', 'Oro', 'Platino', 'Digital', 'Departamental', 'Negocios'];
+
+  const MX_CARD_BRANDS = [
+    { id: 'bbva_azul',       banco: 'BBVA',              nombre: 'BBVA Azul',              tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro' },
+    { id: 'bbva_oro',        banco: 'BBVA',              nombre: 'BBVA Oro',               tipoTarjeta: 'Oro',           colorGradiente: 'bronce' },
+    { id: 'banamex_clasica', banco: 'Banamex',           nombre: 'Banamex Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'zafiro' },
+    { id: 'banamex_oro',     banco: 'Banamex',           nombre: 'Banamex Oro',            tipoTarjeta: 'Oro',           colorGradiente: 'bronce' },
+    { id: 'santander_likeu', banco: 'Santander',         nombre: 'Santander LikeU',        tipoTarjeta: 'Digital',       colorGradiente: 'borgona' },
+    { id: 'banorte_clasica', banco: 'Banorte',           nombre: 'Banorte Clásica',        tipoTarjeta: 'Clásica',       colorGradiente: 'borgona' },
+    { id: 'hsbc_2now',       banco: 'HSBC',              nombre: 'HSBC 2Now',              tipoTarjeta: 'Clásica',       colorGradiente: 'grafito' },
+    { id: 'nu',              banco: 'Nu',                nombre: 'Nu',                     tipoTarjeta: 'Digital',       colorGradiente: 'amatista' },
+    { id: 'liverpool',       banco: 'Liverpool',         nombre: 'Liverpool',              tipoTarjeta: 'Departamental', colorGradiente: 'borgona' },
+    { id: 'palacio',         banco: 'Palacio de Hierro', nombre: 'Palacio de Hierro',      tipoTarjeta: 'Departamental', colorGradiente: 'bronce' },
+    { id: 'mercadopago',     banco: 'Mercado Pago',      nombre: 'Mercado Pago',           tipoTarjeta: 'Digital',       colorGradiente: 'zafiro' },
+    { id: 'plata',           banco: 'Plata',             nombre: 'Plata Card',             tipoTarjeta: 'Digital',       colorGradiente: 'obsidiana' },
+    { id: 'rappi',           banco: 'Rappi',             nombre: 'RappiCard',              tipoTarjeta: 'Digital',       colorGradiente: 'borgona' },
+    { id: 'didi',            banco: 'DiDi',              nombre: 'DiDi Card',              tipoTarjeta: 'Digital',       colorGradiente: 'bronce' },
+    { id: 'stori',           banco: 'Stori',             nombre: 'Stori',                  tipoTarjeta: 'Clásica',       colorGradiente: 'turquesa' }
+  ];
+
+  function filterCardBrands(query) {
+    const q = normalizeCategoryKey(query || '');
+    if (!q) return MX_CARD_BRANDS;
+    return MX_CARD_BRANDS.filter(b =>
+      normalizeCategoryKey(b.banco).includes(q) ||
+      normalizeCategoryKey(b.nombre).includes(q) ||
+      normalizeCategoryKey(b.tipoTarjeta).includes(q)
+    );
+  }
+
+  function getCardTypeLabel(card) {
+    if (card && typeof card.tipoTarjeta === 'string' && card.tipoTarjeta.trim()) {
+      return card.tipoTarjeta.trim();
+    }
+    return 'Clásica';
+  }
+
+  function formatRelativeDaysLabel(days) {
+    if (days === null || days === undefined || isNaN(days)) return 'Sin fecha';
+    if (days === 0) return 'Hoy';
+    if (days > 0) return `En ${days} ${days === 1 ? 'día' : 'días'}`;
+    const abs = Math.abs(days);
+    return `Hace ${abs} ${abs === 1 ? 'día' : 'días'}`;
+  }
+
+  function formatWeekDayChipLabel(iso, todayISO) {
+    if (!iso) return 'Sin fecha';
+    if (iso === todayISO) return 'Hoy';
+    const d = parseISODate(iso);
+    if (!d) return iso;
+    const dows = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    return `${dows[d.getDay()]} ${d.getDate()}`;
+  }
+
+  /**
+   * Línea de tiempo de 3 puntos para una tarjeta:
+   * Pago (rojo), Corte (gris) y Mejor día (día siguiente al corte, verde).
+   * Ajusta cortes de día 31 en meses de 30 días o febrero.
+   */
+  function computeCardTimeline(card, todayISO = localTodayISO()) {
+    const corteEfectivo = resolveEffectiveCutoffISO(card, todayISO);
+    const pagoEfectivo = (card && card.fechaLimite) ? clampISODateToMonthEnd(String(card.fechaLimite)) : '';
+    const mejorDiaEfectivo = corteEfectivo ? addDaysISO(corteEfectivo, 1) : '';
+
+    const diasPago = pagoEfectivo ? diffDaysISO(todayISO, pagoEfectivo) : null;
+    const diasCorte = corteEfectivo ? diffDaysISO(todayISO, corteEfectivo) : null;
+    const diasMejor = mejorDiaEfectivo ? diffDaysISO(todayISO, mejorDiaEfectivo) : null;
+
+    return {
+      pago: {
+        fecha: pagoEfectivo,
+        dias: diasPago,
+        textoDias: formatRelativeDaysLabel(diasPago)
+      },
+      corte: {
+        fecha: corteEfectivo,
+        dias: diasCorte,
+        textoDias: formatRelativeDaysLabel(diasCorte)
+      },
+      mejorDia: {
+        fecha: mejorDiaEfectivo,
+        dias: diasMejor,
+        textoDias: formatRelativeDaysLabel(diasMejor)
+      }
+    };
+  }
+
+  /**
+   * Próximos pagos de la semana (hoy hasta +7 días) para la tira superior de Wallet.
+   * Excluye tarjetas pagadas o marcadas con estaEnCeros.
+   */
+  function collectWeeklyUpcomingPayments(st, todayISO = localTodayISO()) {
+    const endISO = addDaysISO(todayISO, 7);
+    const chips = [];
+
+    for (let i = 0; i < (st.tarjetas || []).length; i++) {
+      const t = st.tarjetas[i];
+      if (!t || t.pagado || t.estaEnCeros || !t.fechaLimite) continue;
+      const due = clampISODateToMonthEnd(String(t.fechaLimite));
+      if (due >= todayISO && due <= endISO) {
+        const grad = getCardGradient(t, i);
+        chips.push({
+          kind: 'tarjeta',
+          id: t.id,
+          nombre: t.nombre || 'Tarjeta',
+          fecha: due,
+          dayLabel: formatWeekDayChipLabel(due, todayISO),
+          color: grad.solid || '#6E4BFF'
+        });
+      }
+    }
+
+    for (const s of (st.servicios || [])) {
+      if (!s || s.pagado || !s.fechaLimite) continue;
+      const due = clampISODateToMonthEnd(String(s.fechaLimite));
+      if (due >= todayISO && due <= endISO) {
+        chips.push({
+          kind: 'servicio',
+          id: s.id,
+          nombre: s.nombre || 'Servicio',
+          fecha: due,
+          dayLabel: formatWeekDayChipLabel(due, todayISO),
+          color: '#F49E0B'
+        });
+      }
+    }
+
+    for (const w of (st.semanales || [])) {
+      if (!w || w.pagado || !w.fechaLimite) continue;
+      const due = clampISODateToMonthEnd(String(w.fechaLimite));
+      if (due >= todayISO && due <= endISO) {
+        chips.push({
+          kind: 'semanal',
+          id: w.id,
+          nombre: w.nombre || 'Pago semanal',
+          fecha: due,
+          dayLabel: formatWeekDayChipLabel(due, todayISO),
+          color: '#EF4444'
+        });
+      }
+    }
+
+    chips.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre));
+
+    let summaryText = 'Sin pagos programados esta semana';
+    if (chips.length > 0) {
+      const nTxt = `${chips.length} ${chips.length === 1 ? 'pago' : 'pagos'} esta semana`;
+      const nextLbl = chips[0].fecha === todayISO ? 'hoy' : chips[0].dayLabel;
+      summaryText = `${nTxt} · el siguiente ${nextLbl}`;
+    }
+
+    return { chips, count: chips.length, summaryText };
+  }
+
+  /**
+   * Eventos del mes para el tab Calendario (pagos, cortes y quincenas).
+   */
+  function collectMonthCalendarEvents(st, year, month1to12, todayISO = localTodayISO()) {
+    const ymPrefix = `${year}-${String(month1to12).padStart(2, '0')}-`;
+    const eventsByDate = {};
+    const pushEv = (dateISO, ev) => {
+      if (!dateISO || !dateISO.startsWith(ymPrefix)) return;
+      if (!eventsByDate[dateISO]) eventsByDate[dateISO] = [];
+      eventsByDate[dateISO].push(ev);
+    };
+
+    for (const t of (st.tarjetas || [])) {
+      if (!t || t.estaEnCeros) continue;
+      const corteEff = resolveEffectiveCutoffISO(t, todayISO);
+      const pagoEff = t.fechaLimite ? clampISODateToMonthEnd(String(t.fechaLimite)) : '';
+      if (!t.pagado && pagoEff && pagoEff.startsWith(ymPrefix)) {
+        pushEv(pagoEff, { tipo: 'pago', label: `Pago: ${t.nombre}`, kind: 'tarjeta', id: t.id, monto: toNumOrNull(t.pagoNoIntereses) });
+      }
+      if (corteEff && corteEff.startsWith(ymPrefix)) {
+        pushEv(corteEff, { tipo: 'corte', label: `Corte: ${t.nombre}`, kind: 'tarjeta', id: t.id });
+      }
+    }
+
+    for (const s of (st.servicios || [])) {
+      if (!s) continue;
+      const corteEff = resolveEffectiveCutoffISO(s, todayISO);
+      const pagoEff = s.fechaLimite ? clampISODateToMonthEnd(String(s.fechaLimite)) : '';
+      if (!s.pagado && pagoEff && pagoEff.startsWith(ymPrefix)) {
+        pushEv(pagoEff, { tipo: 'pago', label: `Pago: ${s.nombre}`, kind: 'servicio', id: s.id, monto: toNumOrNull(s.importe) });
+      }
+      if (corteEff && corteEff.startsWith(ymPrefix)) {
+        pushEv(corteEff, { tipo: 'corte', label: `Corte: ${s.nombre}`, kind: 'servicio', id: s.id });
+      }
+    }
+
+    for (const w of (st.semanales || [])) {
+      if (!w || w.pagado) continue;
+      const pagoEff = w.fechaLimite ? clampISODateToMonthEnd(String(w.fechaLimite)) : '';
+      if (pagoEff && pagoEff.startsWith(ymPrefix)) {
+        pushEv(pagoEff, { tipo: 'pago', label: `Pago: ${w.nombre}`, kind: 'semanal', id: w.id, monto: toNumOrNull(w.importePeriodo) ?? toNumOrNull(w.importeBase) });
+      }
+    }
+
+    const d1 = Math.max(1, Math.min(31, Number(st.config && st.config.quincenaDia1) || 15));
+    const d2 = Math.max(1, Math.min(31, Number(st.config && st.config.quincenaDia2) || 30));
+    const maxD = daysInMonth(year, month1to12);
+    const q1 = `${year}-${String(month1to12).padStart(2, '0')}-${String(Math.min(d1, maxD)).padStart(2, '0')}`;
+    const q2 = `${year}-${String(month1to12).padStart(2, '0')}-${String(Math.min(d2, maxD)).padStart(2, '0')}`;
+    pushEv(q1, { tipo: 'quincena', label: 'Quincena (1a)', monto: toNumOrNull(st.config && st.config.quincenaMonto1) });
+    if (q2 !== q1) {
+      pushEv(q2, { tipo: 'quincena', label: 'Quincena (2a)', monto: toNumOrNull(st.config && st.config.quincenaMonto2) });
+    }
+
+    return eventsByDate;
+  }
 
   function getCardGradient(card, fallbackIdx = 0) {
     const id = card && card.colorGradiente;
@@ -2116,7 +2586,7 @@
     const items = [];
 
     for (const t of (st.tarjetas || [])) {
-      if (t.pagado) continue;
+      if (t.pagado || t.estaEnCeros) continue;
       const msiInfo = getCardMsiSummary(st, t.id);
       const pni = toNumOrNull(t.pagoNoIntereses);
       const pmin = toNumOrNull(t.pagoMinimo);
@@ -2818,7 +3288,7 @@
     const candidates = [];
 
     for (const t of (st.tarjetas || [])) {
-      if (!t || t.pagado) continue;
+      if (!t || t.pagado || t.estaEnCeros) continue;
       if (toNumOrNull(t.pagoNoIntereses) !== null) continue;
       candidates.push({ kind: 'tarjeta', id: t.id, nombre: t.nombre || 'Tarjeta sin nombre', raw: t });
     }
@@ -3547,6 +4017,7 @@
     const elegibles = [];
 
     for (const t of (st.tarjetas || [])) {
+      if (!t || t.estaEnCeros) continue;
       const lim = toNumOrNull(t.limiteCredito);
       const sal = Number(toNumOrNull(t.saldoActual) ?? 0);
       if (lim === null) {
@@ -3783,10 +4254,17 @@
   let currentTab = 'inicio';
   let currentObligTab = 'tarjetas'; // 'tarjetas' | 'servicios' | 'semanales' | 'msi'
   let cardSearchQuery = '';
+  let brandSearchQuery = '';
   let expenseCategoryFilter = '__todas__';
   let walletExpanded = false;
   let walletFrontCardId = null;
   let testReportCache = null;
+  let calCursor = (() => {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() + 1 };
+  })();
+  let calSelectedDate = localTodayISO();
+  let podioState = { importe: '', concepto: '', ofreceMsi: 'no', meses: '6' };
 
   function mutate(fn) {
     fn(state);
@@ -3799,8 +4277,9 @@
   // =========================================================
   window.switchTab = function(tab) {
     currentTab = tab;
+    const tabBtnTarget = (tab === 'obligaciones' || tab === 'deudas') ? 'mas' : tab;
     document.querySelectorAll('.tab-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.tab === tab);
+      b.classList.toggle('active', b.dataset.tab === tabBtnTarget);
     });
     const mainEl = document.getElementById('app-main');
     if (mainEl) mainEl.scrollTop = 0;
@@ -3818,14 +4297,16 @@
     const plan = computeFinancialPlan(state, todayISO);
 
     const screenNames = {
-      inicio: 'Resumen',
+      inicio: 'Wallet',
       movimientos: 'Gastos',
+      podio: 'Podio',
+      calendario: 'Calendario',
       obligaciones: 'Pagos',
       deudas: 'Deudas',
-      mas: 'Más'
+      mas: 'Ajustes'
     };
     const titleEl = document.getElementById('header-screen-title');
-    if (titleEl) titleEl.textContent = screenNames[currentTab] || 'Resumen';
+    if (titleEl) titleEl.textContent = screenNames[currentTab] || 'Wallet';
 
     const dObj = parseISODate(todayISO);
     const fechaHdr = dObj
@@ -3852,10 +4333,335 @@
     const main = document.getElementById('app-main');
     if (currentTab === 'inicio') main.innerHTML = renderInicio(plan);
     else if (currentTab === 'movimientos') main.innerHTML = renderMovimientos(plan);
+    else if (currentTab === 'podio') {
+      main.innerHTML = renderPodio(plan);
+      updatePodioResultUI();
+    } else if (currentTab === 'calendario') main.innerHTML = renderCalendario(plan);
     else if (currentTab === 'obligaciones') main.innerHTML = renderObligaciones(plan);
     else if (currentTab === 'deudas') main.innerHTML = renderDeudas(plan);
     else if (currentTab === 'mas') main.innerHTML = renderMas(plan);
   }
+
+  function getSortedCardsForWallet(cards) {
+    return [...(cards || [])].sort((a, b) => {
+      if (Boolean(a.estaEnCeros) !== Boolean(b.estaEnCeros)) return a.estaEnCeros ? 1 : -1;
+      if (Boolean(a.pagado) !== Boolean(b.pagado)) return a.pagado ? 1 : -1;
+      if (!a.fechaLimite && !b.fechaLimite) return (a.nombre || '').localeCompare(b.nombre || '');
+      if (!a.fechaLimite) return 1;
+      if (!b.fechaLimite) return -1;
+      return a.fechaLimite.localeCompare(b.fechaLimite);
+    });
+  }
+
+  function renderWalletDeckHTML(cards) {
+    if (!cards || cards.length === 0) {
+      return '<div class="card small text-muted">No tienes tarjetas registradas. Toca "Agregar tarjeta" para elegir un banco o crear una desde cero.</div>';
+    }
+    const frontCard = cards.find(c => c.id === walletFrontCardId) || cards[0];
+    const backCards = cards.filter(c => c.id !== frontCard.id);
+    const walletOrder = [...backCards, frontCard];
+    const n = walletOrder.length;
+    const PEEK_PX = 48;
+    const CARD_H = 204;
+    const GAP_PX = 14;
+    const collapsedH = CARD_H + (n - 1) * PEEK_PX;
+    const expandedH = n * (CARD_H + GAP_PX) - GAP_PX;
+    const deckH = walletExpanded ? expandedH : collapsedH;
+
+    return `
+      <div class="cc-wallet-header">
+        <span class="xs text-muted" id="wallet-hint">
+          ${n === 1
+            ? 'Toca la tarjeta para ver detalles'
+            : (walletExpanded
+                ? 'Toca una tarjeta para abrirla · Desliza abajo o toca fuera para contraer'
+                : `Toca la pila para abrir las ${n} tarjetas`)}
+        </span>
+        ${n > 1 ? `
+          <button type="button" class="btn sm" id="wallet-toggle-btn" onclick="event.stopPropagation(); setWalletExpanded(!walletExpanded);">
+            ${walletExpanded ? 'Contraer' : 'Expandir'}
+          </button>
+        ` : ''}
+      </div>
+      <div class="cc-wallet-deck" id="cc-wallet-deck" data-count="${n}" style="height:${deckH}px;"
+           ontouchstart="onWalletTouchStart(event)" ontouchmove="onWalletTouchMove(event)" ontouchend="onWalletTouchEnd(event)">
+        ${walletOrder.map((t, i) => {
+          const pniVal = toNumOrNull(t.pagoNoIntereses);
+          const deudaVal = toNumOrNull(t.saldoActual);
+          const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
+          const enCeros = Boolean(t.estaEnCeros);
+          const grad = getCardGradient(t, i);
+          const typeLabel = getCardTypeLabel(t);
+          const statusCls = enCeros ? 'ok' : ((t.pagado || sinDeuda) ? 'ok' : 'pend');
+          const statusTxt = enCeros ? 'En ceros' : (t.pagado ? 'Pagado: Sí' : (sinDeuda ? 'No hay deuda' : 'Pendiente'));
+          const yCollapsed = i * PEEK_PX;
+          const scaleCollapsed = round2(1 - (n - 1 - i) * 0.015);
+          const yExpanded = i * (CARD_H + GAP_PX);
+          const transformVal = walletExpanded
+            ? `translate3d(0, ${yExpanded}px, 0) scale(1)`
+            : `translate3d(0, ${yCollapsed}px, 0) scale(${scaleCollapsed})`;
+          return `
+            <div class="cc-wallet-item" data-y-collapsed="${yCollapsed}" data-scale-collapsed="${scaleCollapsed}" data-y-expanded="${yExpanded}"
+                 style="z-index:${i + 1}; transform:${transformVal};">
+              <button type="button" class="cc-card ${t.pagado ? 'paid-dim' : ''} ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css};" onclick="onWalletCardTap('${t.id}', event)">
+                <div class="cc-top">
+                  <div class="cc-name">${esc(t.nombre)}</div>
+                  <span class="cc-type-badge">${esc(typeLabel)}</span>
+                </div>
+                <div class="cc-mid">
+                  ${renderGenericChipSVG()}
+                  <span class="cc-badge ${statusCls}">${statusTxt}</span>
+                </div>
+                <div class="cc-bottom">
+                  <div>
+                    <div class="cc-debt-lbl">Deuda total</div>
+                    <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXNShort(deudaVal)}</div>
+                  </div>
+                  <div class="cc-tap-hint">${walletExpanded || n === 1 ? 'Toca para detalle ›' : 'MXN'}</div>
+                </div>
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderWeeklyStripHTML(weekly) {
+    return `
+      <div class="mb-2">
+        ${weekly.count === 0
+          ? '<div class="card compact small text-muted" style="margin-bottom:4px;">Sin pagos programados esta semana.</div>'
+          : `
+            <div class="week-strip">
+              ${weekly.chips.map(ch => `
+                <button type="button" class="week-chip" onclick="${ch.kind === 'tarjeta' ? `openCardDetailModal('${ch.id}')` : `openEditObligationModal('${ch.kind}','${ch.id}')`}">
+                  <span class="week-chip-dot" style="background:${esc(ch.color)};"></span>
+                  <span class="week-chip-day">${esc(ch.dayLabel)}</span>
+                  <span class="week-chip-name">${esc(ch.nombre)}</span>
+                </button>
+              `).join('')}
+            </div>
+          `
+        }
+        <div class="xs text-muted" style="padding-left:2px;">${esc(weekly.summaryText)}</div>
+      </div>
+    `;
+  }
+
+  function renderPodio(plan) {
+    return `
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🏆 Podio — ¿Con qué pago?</h2>
+          <button type="button" class="btn sm lavender" onclick="openCardAdvisorModal()">Ranking rápido</button>
+        </div>
+        <div class="small text-muted mb-2">
+          Captura el importe de tu compra y te digo qué forma de pago o tarjeta conviene. Las tarjetas marcadas como <strong>Está en ceros</strong> no participan en el podio.
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Importe (MXN)</label>
+            <input type="number" step="0.01" min="0.01" inputmode="decimal" id="podio-importe" value="${esc(podioState.importe)}" placeholder="Ej. 850" oninput="onPodioInputChange()">
+          </div>
+          <div class="field">
+            <label>Concepto</label>
+            <input type="text" id="podio-concepto" value="${esc(podioState.concepto)}" placeholder="Ej. Súper, llantas" oninput="onPodioInputChange()">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>¿El comercio ofrece Meses Sin Intereses (MSI)?</label>
+          <div class="field-row">
+            <select id="podio-msi-flag" onchange="onPodioInputChange()">
+              <option value="no" ${podioState.ofreceMsi !== 'si' ? 'selected' : ''}>No / 1 exhibición</option>
+              <option value="si" ${podioState.ofreceMsi === 'si' ? 'selected' : ''}>Sí, ofrece MSI</option>
+            </select>
+            <input type="number" min="2" max="48" inputmode="numeric" id="podio-msi-meses" value="${esc(podioState.meses)}" style="${podioState.ofreceMsi === 'si' ? '' : 'display:none;'}" oninput="onPodioInputChange()" placeholder="Meses">
+          </div>
+        </div>
+        <div id="podio-result-box" class="mt-2"></div>
+      </div>
+    `;
+  }
+
+  window.onPodioInputChange = function() {
+    const imp = document.getElementById('podio-importe');
+    const con = document.getElementById('podio-concepto');
+    const flg = document.getElementById('podio-msi-flag');
+    const mes = document.getElementById('podio-msi-meses');
+    if (imp) podioState.importe = imp.value;
+    if (con) podioState.concepto = con.value;
+    if (flg) podioState.ofreceMsi = flg.value;
+    if (mes) {
+      podioState.meses = mes.value;
+      mes.style.display = podioState.ofreceMsi === 'si' ? 'block' : 'none';
+    }
+    updatePodioResultUI();
+  };
+
+  window.setPodioMsiPreset = function(n) {
+    podioState.ofreceMsi = 'si';
+    podioState.meses = String(n);
+    const flg = document.getElementById('podio-msi-flag');
+    const mes = document.getElementById('podio-msi-meses');
+    if (flg) flg.value = 'si';
+    if (mes) { mes.value = String(n); mes.style.display = 'block'; }
+    updatePodioResultUI();
+  };
+
+  function updatePodioResultUI() {
+    const box = document.getElementById('podio-result-box');
+    if (!box) return;
+    const amt = toNumOrNull(podioState.importe);
+    if (!amt || amt <= 0) {
+      box.innerHTML = '<div class="small text-muted">Ingresa un importe para evaluar débito/efectivo o la mejor tarjeta disponible.</div>';
+      return;
+    }
+    const ofreceMsi = podioState.ofreceMsi === 'si';
+    const meses = Number(podioState.meses || 6);
+    const res = evaluatePaymentAdvisor(state, { importe: amt, concepto: podioState.concepto.trim(), ofreceMsi, meses }, localTodayISO());
+    const alertCls = res.seguro ? (res.status === 'debito_efectivo' ? 'green' : 'blue') : 'red';
+    let detailsHtml = '';
+
+    if (res.status === 'debito_efectivo') {
+      detailsHtml = `
+        <div class="kv-list small mt-2">
+          <div class="kv-row"><span class="k">Gasto libre antes:</span><span class="nums">${formatMXN(res.gastoLibreAntes)}</span></div>
+          <div class="kv-row"><span class="k">Gasto libre después de comprar:</span><strong class="nums text-green">${formatMXN(res.quedaLibre)}</strong></div>
+        </div>
+      `;
+    } else if (res.best) {
+      detailsHtml = `
+        <div class="kv-list small mt-2">
+          <div class="kv-row"><span class="k">Tarjeta evaluada:</span><strong>${esc(res.best.tarjeta.nombre)}</strong></div>
+          <div class="kv-row"><span class="k">Crédito disponible:</span><span class="nums">${formatMXN(res.best.disponible)} → queda ${formatMXN(res.best.disponibleDespues)}</span></div>
+          <div class="kv-row"><span class="k">Corte en que caería:</span><strong>${esc(res.corteTxt)}</strong></div>
+          <div class="kv-row"><span class="k">Pagar sin intereses el:</span><strong>${esc(res.pagoTxt)}</strong></div>
+          ${res.msi ? `<div class="kv-row"><span class="k">Pago mensual (${res.msi.meses} MSI):</span><strong class="nums">${formatMXN(res.msi.mensualidad)}/mes</strong></div>` : ''}
+        </div>
+      `;
+    }
+    const msiQuick = res.esCompraAlta && !ofreceMsi ? `
+      <div class="btn-row-3 mt-2">
+        <button type="button" class="btn sm" onclick="setPodioMsiPreset(3)">3 MSI</button>
+        <button type="button" class="btn sm" onclick="setPodioMsiPreset(6)">6 MSI</button>
+        <button type="button" class="btn sm" onclick="setPodioMsiPreset(12)">12 MSI</button>
+      </div>
+    ` : '';
+    box.innerHTML = `
+      <div class="alert-box ${alertCls}" style="margin-bottom:0;">
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;">${res.seguro ? '✅' : '⛔'} ${esc(res.titulo)}</div>
+        <div class="small">${esc(res.explicacion)}</div>
+        ${detailsHtml}
+        ${msiQuick}
+      </div>
+    `;
+  }
+
+  function renderCalendario(plan) {
+    const todayISO = plan.todayISO;
+    const { year, month } = calCursor;
+    const monthDate = new Date(year, month - 1, 1, 12, 0, 0);
+    const monthLabel = monthDate.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    const monthLabelCap = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+    const totalDays = daysInMonth(year, month);
+    const firstDow = monthDate.getDay(); // 0=Dom..6=Sáb
+    const eventsByDate = collectMonthCalendarEvents(state, year, month, todayISO);
+
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) {
+      cells.push('<div class="cal-day empty"></div>');
+    }
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const evs = eventsByDate[iso] || [];
+      const hasPago = evs.some(e => e.tipo === 'pago');
+      const hasCorte = evs.some(e => e.tipo === 'corte');
+      const hasQuin = evs.some(e => e.tipo === 'quincena');
+      const isToday = iso === todayISO;
+      const isSelected = iso === calSelectedDate;
+      cells.push(`
+        <button type="button" class="cal-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" onclick="selectCalendarDate('${iso}')">
+          <span>${d}</span>
+          <span class="cal-dots">
+            ${hasPago ? '<span class="cal-dot pago"></span>' : ''}
+            ${hasCorte ? '<span class="cal-dot corte"></span>' : ''}
+            ${hasQuin ? '<span class="cal-dot quincena"></span>' : ''}
+          </span>
+        </button>
+      `);
+    }
+
+    const selEvents = eventsByDate[calSelectedDate] || [];
+    const monthEventDates = Object.keys(eventsByDate).sort();
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <button type="button" class="btn sm" onclick="shiftCalendarMonth(-1)">‹ Ant.</button>
+          <h2 class="card-title" style="text-align:center;">${esc(monthLabelCap)}</h2>
+          <button type="button" class="btn sm" onclick="shiftCalendarMonth(1)">Sig. ›</button>
+        </div>
+        <div class="cal-head-row">
+          ${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].map(lbl => `<div class="cal-dow">${lbl}</div>`).join('')}
+        </div>
+        <div class="cal-grid">
+          ${cells.join('')}
+        </div>
+        <div class="cal-legend">
+          <span class="cal-legend-item"><span class="cal-dot pago"></span> Pagos</span>
+          <span class="cal-legend-item"><span class="cal-dot corte"></span> Cortes</span>
+          <span class="cal-legend-item"><span class="cal-dot quincena"></span> Quincenas</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${esc(formatDateMX(calSelectedDate))}</h2>
+          <span class="pill">${selEvents.length}</span>
+        </div>
+        ${selEvents.length === 0
+          ? '<div class="small text-muted">Sin pagos, cortes ni quincenas en esta fecha.</div>'
+          : selEvents.map(ev => `
+              <div class="fitness-row">
+                <div class="fitness-row-left">
+                  <span class="tl-dot ${ev.tipo}"></span>
+                  <div class="item-title">${esc(ev.label)}</div>
+                </div>
+                <div class="card-figure nums">${ev.monto !== null && ev.monto !== undefined ? formatMXN(ev.monto) : ''}</div>
+              </div>
+            `).join('')
+        }
+      </div>
+
+      ${monthEventDates.length > 0 ? `
+        <div class="card compact">
+          <div class="card-title mb-1">Eventos del mes (${esc(monthLabelCap)})</div>
+          ${monthEventDates.map(iso => (eventsByDate[iso] || []).map(ev => `
+            <div class="kv-row small mt-1">
+              <span><span class="tl-dot ${ev.tipo}" style="display:inline-block;margin-right:6px;vertical-align:middle;"></span>${esc(formatDateShortMX(iso))} · ${esc(ev.label)}</span>
+              <span class="nums">${ev.monto !== null && ev.monto !== undefined ? formatMXNShort(ev.monto) : ''}</span>
+            </div>
+          `).join('')).join('')}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  window.shiftCalendarMonth = function(delta) {
+    let m = calCursor.month + delta;
+    let y = calCursor.year;
+    while (m < 1) { m += 12; y--; }
+    while (m > 12) { m -= 12; y++; }
+    calCursor = { year: y, month: m };
+    calSelectedDate = `${y}-${String(m).padStart(2, '0')}-01`;
+    render();
+  };
+
+  window.selectCalendarDate = function(iso) {
+    calSelectedDate = iso;
+    render();
+  };
 
   function renderControlRingsSVG(pct1, pct2, pct3, isDeficit) {
     const c1 = 351.86;
@@ -3972,7 +4778,20 @@
       ? `${formatDateShortMX(plan.delayedPaydays[0].fechaEsperada)} · Sin confirmar`
       : `${formatDateShortMX(plan.nextPayday.fechaEsperada)} · ${plan.nextPayday.montoPrevisto !== null ? formatMXNShort(plan.nextPayday.montoPrevisto) : 'Por capturar'}`;
 
+    const weeklyPayments = collectWeeklyUpcomingPayments(state, todayISO);
+    const walletCardsSorted = getSortedCardsForWallet(state.tarjetas);
+
     return `
+      ${renderWeeklyStripHTML(weeklyPayments)}
+
+      <div class="mb-2">
+        ${renderWalletDeckHTML(walletCardsSorted)}
+        <div class="btn-row wrap-auto mt-1">
+          <button class="btn primary" onclick="openEditObligationModal('tarjeta', null)">+ Agregar tarjeta</button>
+          <button class="btn lavender" onclick="openExpenseModal()">⊕ Anotar gasto</button>
+        </div>
+      </div>
+
       ${plan.delayedPaydays.map(p => `
         <div class="alert-box red">
           <strong>⏳ Depósito retrasado (${p.diasRetraso} ${p.diasRetraso === 1 ? 'día' : 'días'}):</strong>
@@ -4355,13 +5174,7 @@
   }
 
   function renderTarjetasTab() {
-    const cardsSorted = [...state.tarjetas].sort((a, b) => {
-      if (Boolean(a.pagado) !== Boolean(b.pagado)) return a.pagado ? 1 : -1;
-      if (!a.fechaLimite && !b.fechaLimite) return (a.nombre || '').localeCompare(b.nombre || '');
-      if (!a.fechaLimite) return 1;
-      if (!b.fechaLimite) return -1;
-      return a.fechaLimite.localeCompare(b.fechaLimite);
-    });
+    const cardsSorted = getSortedCardsForWallet(state.tarjetas);
 
     const filtered = cardSearchQuery.trim()
       ? cardsSorted.filter(t => (t.nombre || '').toLowerCase().includes(cardSearchQuery.trim().toLowerCase()))
@@ -4395,74 +5208,7 @@
                  <button type="button" class="btn sm mt-2" onclick="onCardSearch('')">Limpiar búsqueda</button>
                </div>`
             : '<div class="card small text-muted">No tienes tarjetas registradas. Toca "Agregar tarjeta" para capturar los datos de tu estado de cuenta.</div>')
-        : (() => {
-            const frontCard = filtered.find(c => c.id === walletFrontCardId) || filtered[0];
-            const backCards = filtered.filter(c => c.id !== frontCard.id);
-            const walletOrder = [...backCards, frontCard];
-            const n = walletOrder.length;
-            const PEEK_PX = 48;
-            const CARD_H = 204;
-            const GAP_PX = 14;
-            const collapsedH = CARD_H + (n - 1) * PEEK_PX;
-            const expandedH = n * (CARD_H + GAP_PX) - GAP_PX;
-            const deckH = walletExpanded ? expandedH : collapsedH;
-
-            return `
-              <div class="cc-wallet-header">
-                <span class="xs text-muted" id="wallet-hint">
-                  ${n === 1
-                    ? 'Toca la tarjeta para ver detalles'
-                    : (walletExpanded
-                        ? 'Toca una tarjeta para abrirla · Desliza abajo o toca fuera para contraer'
-                        : `Toca la pila para abrir las ${n} tarjetas`)}
-                </span>
-                ${n > 1 ? `
-                  <button type="button" class="btn sm" id="wallet-toggle-btn" onclick="event.stopPropagation(); setWalletExpanded(!walletExpanded);">
-                    ${walletExpanded ? 'Contraer' : 'Expandir'}
-                  </button>
-                ` : ''}
-              </div>
-              <div class="cc-wallet-deck" id="cc-wallet-deck" data-count="${n}" style="height:${deckH}px;"
-                   ontouchstart="onWalletTouchStart(event)" ontouchmove="onWalletTouchMove(event)" ontouchend="onWalletTouchEnd(event)">
-                ${walletOrder.map((t, i) => {
-                  const pniVal = toNumOrNull(t.pagoNoIntereses);
-                  const deudaVal = toNumOrNull(t.saldoActual);
-                  const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
-                  const grad = getCardGradient(t, i);
-                  const badgeCls = (t.pagado || sinDeuda) ? 'ok' : 'pend';
-                  const badgeTxt = t.pagado ? 'Pagado: Sí' : (sinDeuda ? 'No hay deuda' : 'Pendiente');
-                  const yCollapsed = i * PEEK_PX;
-                  const scaleCollapsed = round2(1 - (n - 1 - i) * 0.015);
-                  const yExpanded = i * (CARD_H + GAP_PX);
-                  const transformVal = walletExpanded
-                    ? `translate3d(0, ${yExpanded}px, 0) scale(1)`
-                    : `translate3d(0, ${yCollapsed}px, 0) scale(${scaleCollapsed})`;
-                  return `
-                    <div class="cc-wallet-item" data-y-collapsed="${yCollapsed}" data-scale-collapsed="${scaleCollapsed}" data-y-expanded="${yExpanded}"
-                         style="z-index:${i + 1}; transform:${transformVal};">
-                      <button type="button" class="cc-card ${t.pagado ? 'paid-dim' : ''}" style="background:${grad.css};" onclick="onWalletCardTap('${t.id}', event)">
-                        <div class="cc-top">
-                          <div class="cc-name">${esc(t.nombre)}</div>
-                          <span class="cc-badge ${badgeCls}">${badgeTxt}</span>
-                        </div>
-                        <div class="cc-mid">
-                          ${renderGenericChipSVG()}
-                          <span class="cc-tap-hint">${walletExpanded || n === 1 ? 'Toca para detalle ›' : ''}</span>
-                        </div>
-                        <div class="cc-bottom">
-                          <div>
-                            <div class="cc-debt-lbl">Deuda total</div>
-                            <div class="cc-debt-val nums">${deudaVal === null ? 'Por capturar' : formatMXNShort(deudaVal)}</div>
-                          </div>
-                          <div class="xs" style="color:rgba(255,255,255,0.75);font-weight:600;">MXN</div>
-                        </div>
-                      </button>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `;
-          })()
+        : renderWalletDeckHTML(filtered)
       }
     `;
   }
@@ -4549,6 +5295,15 @@
     walletSwipeDY = 0;
   };
 
+  window.toggleCardEnCeros = function(cardId) {
+    mutate(s => {
+      const c = s.tarjetas.find(x => x.id === cardId);
+      if (!c) return;
+      c.estaEnCeros = !c.estaEnCeros;
+    });
+    openCardDetailModal(cardId);
+  };
+
   window.openCardDetailModal = function(id) {
     const idx = state.tarjetas.findIndex(x => x.id === id);
     if (idx < 0) return;
@@ -4563,6 +5318,8 @@
     const pctUsed = hasLim ? Math.min(100, Math.max(0, Math.round(((usadoNum ?? 0) / limVal) * 100))) : 0;
     const grad = getCardGradient(t, idx);
     const sinDeuda = pniVal === 0 && (deudaVal === null || deudaVal === 0);
+    const enCeros = Boolean(t.estaEnCeros);
+    const typeLabel = getCardTypeLabel(t);
     const hist = Array.isArray(t.historial) ? t.historial : [];
     const lastPaidEntry = (hist.length > 0 && hist[hist.length - 1] && hist[hist.length - 1].pagado === true)
       ? hist[hist.length - 1]
@@ -4574,9 +5331,12 @@
       : null;
 
     const todayISO = localTodayISO();
-    const daysLeft = t.fechaLimite ? diffDaysISO(todayISO, t.fechaLimite) : null;
+    const timeline = computeCardTimeline(t, todayISO);
+    const daysLeft = timeline.pago.dias;
     let duePillHtml = '';
-    if (t.pagado) {
+    if (enCeros) {
+      duePillHtml = '<span class="pill green">En ceros</span>';
+    } else if (t.pagado) {
       duePillHtml = '<span class="pill green">Pagado</span>';
     } else if (sinDeuda) {
       duePillHtml = '<span class="pill green">No hay deuda</span>';
@@ -4605,14 +5365,15 @@
       lastCardDateISO = lastPaidEntry.fechaPago;
     }
 
-    const corteTxt = t.fechaCorte ? formatDateMX(t.fechaCorte) : 'Sin fecha';
-    const pagarAntesTxt = t.fechaLimite ? formatDateMX(t.fechaLimite) : 'Sin fecha';
+    const corteTxt = timeline.corte.fecha ? formatDateMX(timeline.corte.fecha) : 'Sin fecha';
+    const pagarAntesTxt = timeline.pago.fecha ? formatDateMX(timeline.pago.fecha) : 'Sin fecha';
+    const mejorDiaTxt = timeline.mejorDia.fecha ? formatDateMX(timeline.mejorDia.fecha) : 'Sin fecha';
 
     openModal(t.nombre || 'Detalle de tarjeta', `
-      <div class="cc-card" style="background:${grad.css}; min-height:136px; height:auto; margin-bottom:10px; cursor:default;">
+      <div class="cc-card ${enCeros ? 'en-ceros' : ''}" style="background:${grad.css}; min-height:136px; height:auto; margin-bottom:10px; cursor:default;">
         <div class="cc-top">
           <div class="cc-name">${esc(t.nombre)}</div>
-          <span class="cc-badge ${(t.pagado || sinDeuda) ? 'ok' : 'pend'}">${t.pagado ? 'Pagado: Sí' : (sinDeuda ? 'No hay deuda' : 'Pagado: No')}</span>
+          <span class="cc-type-badge">${esc(typeLabel)}</span>
         </div>
         <div class="cc-bottom" style="margin-top:16px;">
           <div>
@@ -4634,6 +5395,54 @@
             <div class="label-muted">Monto a pagar</div>
             <div class="card-figure nums mt-1">${pniVal === null ? 'Por capturar' : formatMXN(pniVal)}</div>
           </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label-muted mb-1">Línea de tiempo</div>
+        <div class="card-timeline">
+          <div class="tl-item">
+            <div class="tl-left">
+              <span class="tl-dot pago"></span>
+              <div>
+                <div class="tl-label">Pago</div>
+                <div class="tl-date">${esc(pagarAntesTxt)}</div>
+              </div>
+            </div>
+            <span class="tl-days pago">${esc(timeline.pago.textoDias)}</span>
+          </div>
+          <div class="tl-item">
+            <div class="tl-left">
+              <span class="tl-dot corte"></span>
+              <div>
+                <div class="tl-label">Corte</div>
+                <div class="tl-date">${esc(corteTxt)}</div>
+              </div>
+            </div>
+            <span class="tl-days corte">${esc(timeline.corte.textoDias)}</span>
+          </div>
+          <div class="tl-item">
+            <div class="tl-left">
+              <span class="tl-dot mejor"></span>
+              <div>
+                <div class="tl-label">Mejor día</div>
+                <div class="tl-date">${esc(mejorDiaTxt)}</div>
+              </div>
+            </div>
+            <span class="tl-days mejor">${esc(timeline.mejorDia.textoDias)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card compact">
+        <div class="switch-row">
+          <div>
+            <div class="item-title">Está en ceros</div>
+            <div class="xs text-muted">No cuenta para avisos de pago ni para el podio. No altera importes.</div>
+          </div>
+          <button type="button" id="toggle-en-ceros" class="switch-btn ${enCeros ? 'on' : ''}" role="switch" aria-checked="${enCeros}" onclick="toggleCardEnCeros('${t.id}')">
+            <span class="switch-knob"></span>
+          </button>
         </div>
       </div>
 
@@ -4988,6 +5797,20 @@
     return `
       <div class="card">
         <div class="card-header">
+          <h2 class="card-title">Secciones</h2>
+        </div>
+        <div class="btn-row wrap-auto">
+          <button type="button" class="btn lavender" onclick="switchTab('obligaciones')">💳 Pagos</button>
+          <button type="button" class="btn lavender" onclick="switchTab('deudas')">🎯 Deudas</button>
+        </div>
+        <div class="btn-row wrap-auto mt-1">
+          <button type="button" class="btn" onclick="switchTab('podio')">🏆 Podio</button>
+          <button type="button" class="btn" onclick="switchTab('calendario')">📅 Calendario</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
           <h2 class="card-title">Mis quincenas (Ingresos previstos vs confirmados)</h2>
           <button class="btn sm" onclick="openPayrollConfigModal()">Configurar</button>
         </div>
@@ -5076,10 +5899,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 20 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 23 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v21 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v22 (100% local)</div>
     `;
   }
 
@@ -5951,6 +6774,48 @@
     }, 60);
   };
 
+  window.renderBrandPickerGrid = function(query) {
+    brandSearchQuery = String(query || '');
+    const box = document.getElementById('ob-brand-grid');
+    if (!box) return;
+    const matches = filterCardBrands(brandSearchQuery);
+    if (matches.length === 0) {
+      box.innerHTML = '<div class="xs text-muted" style="grid-column:1/-1;padding:6px 2px;">Sin coincidencias. Puedes capturar tu tarjeta desde cero abajo.</div>';
+      return;
+    }
+    box.innerHTML = matches.map(b => {
+      const grad = CARD_GRADIENTS.find(g => g.id === b.colorGradiente) || CARD_GRADIENTS[0];
+      return `
+        <button type="button" class="brand-chip" onclick="selectCardBrand('${b.id}')">
+          <span class="brand-chip-swatch" style="background:${grad.css};"></span>
+          <span class="brand-chip-txt">${esc(b.nombre)}</span>
+        </button>
+      `;
+    }).join('');
+  };
+
+  window.selectCardBrand = function(brandId) {
+    const b = MX_CARD_BRANDS.find(x => x.id === brandId);
+    if (!b) return;
+    const bancoEl = document.getElementById('ob-banco');
+    const nombreEl = document.getElementById('ob-nombre');
+    const tipoEl = document.getElementById('ob-tipo');
+    if (bancoEl) bancoEl.value = b.banco;
+    if (nombreEl) nombreEl.value = b.nombre;
+    if (tipoEl) tipoEl.value = b.tipoTarjeta;
+    selectCardGradient(b.colorGradiente);
+  };
+
+  window.clearCardBrandSelection = function() {
+    const searchEl = document.getElementById('ob-brand-search');
+    const bancoEl = document.getElementById('ob-banco');
+    const nombreEl = document.getElementById('ob-nombre');
+    if (searchEl) searchEl.value = '';
+    if (bancoEl) bancoEl.value = '';
+    if (nombreEl) { nombreEl.value = ''; if (nombreEl.focus) nombreEl.focus(); }
+    renderBrandPickerGrid('');
+  };
+
   window.openEditObligationModal = function(kind, id) {
     const arr = kind === 'tarjeta' ? state.tarjetas : (kind === 'servicio' ? state.servicios : state.semanales);
     const existing = id ? arr.find(x => x.id === id) : null;
@@ -5962,8 +6827,31 @@
       const t = existing || {};
       const wasPaid = Boolean(t.pagado);
       const selectedGrad = getCardGradient(t, state.tarjetas.length).id;
+      const selectedTipo = getCardTypeLabel(t);
+      brandSearchQuery = '';
       openModal(title, `
+        ${!existing ? `
+          <div class="card compact mb-2">
+            <div class="card-header" style="margin-bottom:8px;">
+              <span class="item-title">Buscar marca o banco</span>
+              <button type="button" class="btn sm" onclick="clearCardBrandSelection()">Crear desde cero</button>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <input type="search" id="ob-brand-search" placeholder="BBVA, Banamex, Nu, Liverpool, Rappi..." oninput="renderBrandPickerGrid(this.value)">
+            </div>
+            <div class="brand-grid" id="ob-brand-grid"></div>
+          </div>
+        ` : ''}
         <form onsubmit="saveObligationModal(event, 'tarjeta', '${id || ''}')">
+          <div class="field-row">
+            <div class="field"><label>Banco / emisor (opcional)</label><input type="text" id="ob-banco" value="${esc(t.banco || '')}" placeholder="Ej. BBVA, Nu, Liverpool"></div>
+            <div class="field">
+              <label>Tipo de tarjeta</label>
+              <select id="ob-tipo">
+                ${CARD_TYPES.map(tp => `<option value="${esc(tp)}" ${selectedTipo === tp ? 'selected' : ''}>${esc(tp)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
           <div class="field"><label>Nombre de la tarjeta (Descripción)</label><input type="text" id="ob-nombre" value="${esc(t.nombre || '')}" placeholder="Ej. BBVA Oro, Liverpool, Nu" required></div>
           <div class="field">
             <label>Color de la tarjeta</label>
@@ -6016,6 +6904,7 @@
           ${existing ? `<button type="button" class="btn danger block mt-2" onclick="deleteObligation('tarjeta','${id}')">Eliminar tarjeta</button>` : ''}
         </form>
       `);
+      if (!existing) renderBrandPickerGrid('');
     } else if (kind === 'servicio') {
       const s = existing || {};
       const wasPaid = Boolean(s.pagado);
@@ -6113,9 +7002,15 @@
         const prevPaid = idx >= 0 ? Boolean(s.tarjetas[idx].pagado) : false;
         let deudaTotal = toNumOrNull(document.getElementById('ob-saldo').value);
 
+        const bancoEl = document.getElementById('ob-banco');
+        const tipoEl = document.getElementById('ob-tipo');
+        const prevEnCeros = idx >= 0 ? Boolean(s.tarjetas[idx].estaEnCeros) : false;
         const payload = {
           id: id || uid('tc'),
           nombre: document.getElementById('ob-nombre').value.trim(),
+          banco: bancoEl ? bancoEl.value.trim() : (idx >= 0 ? (s.tarjetas[idx].banco || '') : ''),
+          tipoTarjeta: tipoEl ? tipoEl.value : (idx >= 0 ? (s.tarjetas[idx].tipoTarjeta || 'Clásica') : 'Clásica'),
+          estaEnCeros: prevEnCeros,
           colorGradiente: (document.getElementById('ob-color') && document.getElementById('ob-color').value) || 'esmeralda',
           periodoInicio: document.getElementById('ob-pinicio').value,
           periodoFin: document.getElementById('ob-pfin').value,
@@ -6344,12 +7239,13 @@
   // --- ¿Con qué tarjeta comprar? (Último recurso) ---
   window.openCardAdvisorModal = function() {
     const todayISO = localTodayISO();
-    if (state.tarjetas.length === 0) {
-      openModal('¿Con qué tarjeta comprar?', '<div class="small text-muted">Primero registra tus tarjetas en la pestaña Pagos.</div>');
+    const activeAdvisorCards = state.tarjetas.filter(t => !t.estaEnCeros);
+    if (activeAdvisorCards.length === 0) {
+      openModal('¿Con qué tarjeta comprar?', '<div class="small text-muted">Primero registra una tarjeta activa (sin "Está en ceros") en tu Wallet.</div>');
       return;
     }
 
-    const ranked = state.tarjetas.map(t => {
+    const ranked = activeAdvisorCards.map(t => {
       let score = 0;
       const reasons = [];
       let daysSinceCorte = null;
@@ -7760,6 +8656,84 @@
       assert(parsedEmpty.ok && parsedEmpty.record.categoria === '', 'JSON del atajo sin categoría debe seguir siendo válido');
 
       return `[FICTICIO] JSON viejo cargado sin pérdidas; atajo: "cultura"->"Cultura", "Taller especial" intacta, sin categoría OK`;
+    });
+
+    // CASO 21: Paso 6 — Tira semanal de pagos y línea de tiempo de tarjeta (28, 30 y 31 días)
+    testCase('21. [CIFRAS FICTICIAS] Wallet: tira semanal y línea de tiempo (cortes 28, 30 y 31)', (assert) => {
+      const st = createEmptyState();
+      st.tarjetas.push(
+        { id: 't_feb', nombre: 'Corte Feb 28', tipoTarjeta: 'Digital', colorGradiente: 'amatista', fechaCorte: '2026-02-28', fechaLimite: '2026-03-20', saldoActual: 1000, pagoNoIntereses: 500, pagado: false, historial: [] },
+        { id: 't_nov', nombre: 'Corte Nov 30', tipoTarjeta: 'Oro', colorGradiente: 'bronce', fechaCorte: '2026-11-31', fechaLimite: '2026-12-20', saldoActual: 2000, pagoNoIntereses: 700, pagado: false, historial: [] },
+        { id: 't_dic', nombre: 'Corte Dic 31', tipoTarjeta: 'Clásica', colorGradiente: 'zafiro', fechaCorte: '2026-12-31', fechaLimite: '2027-01-20', saldoActual: 1500, pagoNoIntereses: 400, pagado: false, historial: [] }
+      );
+
+      // Corte 28 feb -> Mejor día 01 mar
+      const tlFeb = computeCardTimeline(st.tarjetas[0], '2026-02-25');
+      assert(tlFeb.corte.fecha === '2026-02-28' && tlFeb.corte.textoDias === 'En 3 días', `Feb corte inesperado: ${JSON.stringify(tlFeb.corte)}`);
+      assert(tlFeb.mejorDia.fecha === '2026-03-01' && tlFeb.mejorDia.textoDias === 'En 4 días', `Feb mejor día inesperado: ${JSON.stringify(tlFeb.mejorDia)}`);
+      assert(tlFeb.pago.fecha === '2026-03-20' && tlFeb.pago.textoDias === 'En 23 días', `Feb pago inesperado: ${JSON.stringify(tlFeb.pago)}`);
+
+      // Corte 31 en nov (30 días) -> efectivo 2026-11-30, mejor día 2026-12-01
+      const tlNov = computeCardTimeline(st.tarjetas[1], '2026-11-30');
+      assert(tlNov.corte.fecha === '2026-11-30' && tlNov.corte.textoDias === 'Hoy', `Nov corte inesperado: ${JSON.stringify(tlNov.corte)}`);
+      assert(tlNov.mejorDia.fecha === '2026-12-01' && tlNov.mejorDia.textoDias === 'En 1 día', `Nov mejor día inesperado: ${JSON.stringify(tlNov.mejorDia)}`);
+
+      // Corte 31 en dic (31 días) -> efectivo 2026-12-31, mejor día 2027-01-01
+      const tlDic = computeCardTimeline(st.tarjetas[2], '2026-12-20');
+      assert(tlDic.corte.fecha === '2026-12-31' && tlDic.mejorDia.fecha === '2027-01-01', `Dic mejor día inesperado: ${JSON.stringify(tlDic)}`);
+
+      // Tira semanal desde 2026-12-19: pago de t_nov es 2026-12-20 (+1 día)
+      const wk = collectWeeklyUpcomingPayments(st, '2026-12-19');
+      assert(wk.count === 1 && wk.chips[0].id === 't_nov' && wk.summaryText === '1 pago esta semana · el siguiente Dom 20', `Tira semanal inesperada: ${wk.summaryText}`);
+      const wkHoy = collectWeeklyUpcomingPayments(st, '2026-12-20');
+      assert(wkHoy.count === 1 && wkHoy.chips[0].dayLabel === 'Hoy' && wkHoy.summaryText === '1 pago esta semana · el siguiente hoy', `Tira hoy inesperada: ${wkHoy.summaryText}`);
+
+      return `[FICTICIO] Feb 28->1 mar, Nov 31->30 nov->1 dic, Dic 31->1 ene; tira="1 pago esta semana · el siguiente hoy"`;
+    });
+
+    // CASO 22: Paso 6 — Interruptor "Está en ceros" excluye de avisos y podio sin alterar importes
+    testCase('22. [CIFRAS FICTICIAS] Está en ceros: excluye de avisos y podio sin alterar importes', (assert) => {
+      const todayISO = '2026-12-19';
+      const st = createEmptyState();
+      st.config.quincenaMonto1 = 10000;
+      st.config.quincenaMonto2 = 10000;
+      st.saldos.nominaManual = 5000;
+      st.saldos.nominaManualAt = '2026-12-19T08:00:00.000Z';
+      st.tarjetas.push(
+        { id: 'tc_cero', nombre: 'En Ceros Ficticia', limiteCredito: 20000, saldoActual: 500, pagoNoIntereses: null, fechaCorte: '2026-12-18', fechaLimite: '2026-12-21', pagado: false, estaEnCeros: true, historial: [] },
+        { id: 'tc_activa', nombre: 'Activa Ficticia', limiteCredito: 15000, saldoActual: 1000, pagoNoIntereses: 1000, fechaCorte: '2026-12-15', fechaLimite: '2027-01-05', pagado: false, estaEnCeros: false, historial: [] }
+      );
+
+      assert(st.tarjetas[0].saldoActual === 500 && st.tarjetas[0].pagoNoIntereses === null, 'Está en ceros no debe alterar saldoActual ni pagoNoIntereses');
+      assert(collectPendingCaptures(st, todayISO).count === 0, 'Tarjeta en ceros no debe salir en Pendientes de captura');
+      assert(collectWeeklyUpcomingPayments(st, todayISO).count === 0, 'Tarjeta en ceros no debe salir en la tira semanal');
+      assert(!collectPendingObligations(st, todayISO).some(o => o.id === 'tc_cero'), 'Tarjeta en ceros no debe contar para avisos de pago');
+      const adv = evaluatePaymentAdvisor(st, { importe: 3000, concepto: 'Prueba podio' }, todayISO);
+      assert(adv.best && adv.best.tarjeta.id === 'tc_activa', `El podio debe ignorar la tarjeta en ceros, eligió ${adv.best && adv.best.tarjeta.nombre}`);
+
+      return `[FICTICIO] Importe intacto ($500); excluida de pendientes, tira semanal y podio (eligió "Activa Ficticia")`;
+    });
+
+    // CASO 23: Paso 6 — Catálogo de marcas México, calendario mensual y JSON viejo compatible
+    testCase('23. [CIFRAS FICTICIAS] Catálogo de marcas MX, calendario y respaldo JSON viejo', (assert) => {
+      const bancos = ['BBVA', 'Banamex', 'Santander', 'Banorte', 'HSBC', 'Nu', 'Liverpool', 'Palacio de Hierro', 'Mercado Pago', 'Plata', 'Rappi', 'DiDi', 'Stori'];
+      for (const b of bancos) {
+        assert(filterCardBrands(b).length > 0, `Falta marca/banco en catálogo: ${b}`);
+      }
+      const st = normalizeState({
+        config: { quincenaDia1: 15, quincenaDia2: 30 },
+        saldos: { nominaManual: 4000, nominaManualAt: '2026-12-01T08:00:00.000Z' },
+        tarjetas: [
+          { id: 'old_c1', nombre: 'Tarjeta Vieja', fechaCorte: '2026-12-10', fechaLimite: '2026-12-28', saldoActual: 1200, pagoNoIntereses: 600, pagado: false, historial: [] }
+        ]
+      });
+      assert(getCardTypeLabel(st.tarjetas[0]) === 'Clásica', 'Respaldo viejo sin tipoTarjeta debe mostrar Clásica por defecto');
+      const cal = collectMonthCalendarEvents(st, 2026, 12, '2026-12-19');
+      assert(cal['2026-12-10'].some(e => e.tipo === 'corte'), 'Calendario debe incluir corte');
+      assert(cal['2026-12-28'].some(e => e.tipo === 'pago'), 'Calendario debe incluir pago');
+      assert(cal['2026-12-15'].some(e => e.tipo === 'quincena') && cal['2026-12-30'].some(e => e.tipo === 'quincena'), 'Calendario debe incluir ambas quincenas');
+
+      return `[FICTICIO] 13 bancos/marcas verificados; calendario con pagos/cortes/quincenas; JSON viejo compatible`;
     });
 
     return results;
