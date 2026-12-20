@@ -1699,6 +1699,40 @@
     'img/rappi.jpg'
   ];
 
+  const CARD_IMAGE_RULES = [
+    { test: /costco/,                    file: 'img/banamex-costco.jpg' },
+    { test: /\bjoy\b/,                   file: 'img/banamex-joy.jpg' },
+    { test: /banamex.*oro|oro.*banamex/, file: 'img/banamex-oro.jpg' },
+    { test: /fiesta/,                    file: 'img/fiesta-rewards.jpg' },
+    { test: /mastercard/,                file: 'img/likeu-mastercard.jpg' },
+    { test: /likeu|santander/,           file: 'img/likeu-visa.jpg' },
+    { test: /bbva|azul/,                 file: 'img/bbva-azul.jpg' },
+    { test: /rappi/,                     file: 'img/rappi.jpg' },
+    { test: /didi/,                      file: 'img/didi.jpg' },
+    { test: /\bnu\b/,                    file: 'img/nu.jpg' },
+    { test: /mercado/,                   file: 'img/mercado-libre.jpg' }
+  ];
+
+  function matchCardImageFile(card) {
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').trim();
+    const hay = norm((card.nombre || '') + ' ' + (card.banco || ''));
+    if (!hay) return null;
+    for (const r of CARD_IMAGE_RULES) { if (r.test.test(hay)) return r.file; }
+    return null;
+  }
+
+  function migrarCarasTarjetas(st) {
+    if (!st || !st.config) return;
+    if (st.config.migracionCarasV1 === true) return;
+    (st.tarjetas || []).forEach((card) => {
+      if (!card || typeof card !== 'object') return;
+      if (typeof card.imagen === 'string' && card.imagen.trim()) return;
+      const file = matchCardImageFile(card);
+      if (file) card.imagen = file;
+    });
+    st.config.migracionCarasV1 = true;
+  }
+
   function getCardImagePath(card) {
     const raw = card && typeof card.imagen === 'string' ? card.imagen.trim() : '';
     if (!raw) return null;
@@ -2513,7 +2547,11 @@
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return createEmptyState();
       const parsed = JSON.parse(raw);
-      const hadMigrationFlag = Boolean(parsed && parsed.config && parsed.config.migracionPagoAuto === true);
+      const hadMigrationFlag = Boolean(
+        parsed && parsed.config &&
+        parsed.config.migracionPagoAuto === true &&
+        parsed.config.migracionCarasV1 === true
+      );
       const normalized = normalizeState(parsed);
       if (!hadMigrationFlag) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch (e) {}
@@ -2529,9 +2567,13 @@
     if (!raw || typeof raw !== 'object') return base;
     const rawCfg = (raw.config && typeof raw.config === 'object') ? raw.config : {};
     const alreadyMigrated = rawCfg.migracionPagoAuto === true;
+    const alreadyMigratedCaras = rawCfg.migracionCarasV1 === true;
     const normalized = {
       version: STATE_VERSION,
-      config: Object.assign({}, base.config, rawCfg, { migracionPagoAuto: alreadyMigrated }),
+      config: Object.assign({}, base.config, rawCfg, {
+        migracionPagoAuto: alreadyMigrated,
+        migracionCarasV1: alreadyMigratedCaras
+      }),
       saldos: Object.assign({}, base.saldos, raw.saldos || {}),
       ingresos: Array.isArray(raw.ingresos) ? raw.ingresos : [],
       tarjetas: Array.isArray(raw.tarjetas)
@@ -2552,6 +2594,8 @@
       importedUuids: Array.isArray(raw.importedUuids) ? raw.importedUuids : [],
       ultimaAperturaFecha: raw.ultimaAperturaFecha || null
     };
+
+    migrarCarasTarjetas(normalized);
 
     if (normalized.config.migracionPagoAuto !== true) {
       for (const card of normalized.tarjetas) {
@@ -6084,10 +6128,10 @@
           Se ejecutan en memoria aislada con cifras ficticias inventadas; nunca alteran tus datos reales ni <code>localStorage</code>.
         </div>
         <div id="test-results-box">
-          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 24 casos límite.</div>'}
+          ${testReportCache ? renderTestReport(testReportCache) : '<div class="small text-muted">Presiona "Ejecutar pruebas" para verificar los 27 casos límite.</div>'}
         </div>
       </div>
-      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v27 (100% local)</div>
+      <div class="xs text-muted" style="text-align:center;margin:12px 0;">Soldo · Versión v28 (100% local)</div>
     `;
   }
 
@@ -8956,6 +9000,58 @@
       assert(!/sin pagos/i.test(wk.summaryText), `La tira no debe decir "sin pagos", dio "${wk.summaryText}"`);
 
       return `[FICTICIO] "${wk.chips[0].nombre}" -> "${wk.chips[0].dayLabel}" (rojo), resumen="${wk.summaryText}"`;
+    });
+
+    // CASO 25: Migración única de caras asigna img/ correcto y deja Palacio de Hierro vacía
+    testCase('25. [CIFRAS FICTICIAS] Migración caras: LikeU Visa, Banamex Costco y Palacio de Hierro', (assert) => {
+      const st = normalizeState({
+        config: { migracionPagoAuto: true },
+        tarjetas: [
+          { id: 'm1', nombre: 'LikeU Visa', banco: 'Santander', imagen: '', fechaLimite: '2026-12-28', saldoActual: 1000, pagado: false },
+          { id: 'm2', nombre: 'Banamex Costco', banco: 'Banamex', imagen: '', fechaLimite: '2026-12-29', saldoActual: 2000, pagado: false },
+          { id: 'm3', nombre: 'Palacio de Hierro', banco: 'Palacio', imagen: '', fechaLimite: '2026-12-30', saldoActual: 3000, pagado: false }
+        ]
+      });
+      const t1 = st.tarjetas.find(t => t.id === 'm1');
+      const t2 = st.tarjetas.find(t => t.id === 'm2');
+      const t3 = st.tarjetas.find(t => t.id === 'm3');
+      assert(t1.imagen === 'img/likeu-visa.jpg', `LikeU Visa esperada img/likeu-visa.jpg, dio "${t1.imagen}"`);
+      assert(t2.imagen === 'img/banamex-costco.jpg', `Banamex Costco esperada img/banamex-costco.jpg, dio "${t2.imagen}"`);
+      assert(t3.imagen === '', `Palacio de Hierro debe quedar vacía, dio "${t3.imagen}"`);
+      assert(t1.saldoActual === 1000 && t2.fechaLimite === '2026-12-29', 'No debe tocar montos ni fechas');
+      assert(st.config.migracionCarasV1 === true, 'Flag migracionCarasV1 debe quedar en true');
+      return `[FICTICIO] LikeU="${t1.imagen}", Costco="${t2.imagen}", Palacio="${t3.imagen}"`;
+    });
+
+    // CASO 26: Migración no sobrescribe imagen ya asignada
+    testCase('26. [CIFRAS FICTICIAS] Migración caras: no sobrescribe imagen existente', (assert) => {
+      const st = normalizeState({
+        config: { migracionPagoAuto: true },
+        tarjetas: [
+          { id: 'm4', nombre: 'BBVA Azul', banco: 'BBVA', imagen: 'img/nu.jpg', fechaLimite: '2026-12-28', saldoActual: 500, pagado: false }
+        ]
+      });
+      assert(st.tarjetas[0].imagen === 'img/nu.jpg', `Esperaba conservar img/nu.jpg, dio "${st.tarjetas[0].imagen}"`);
+      return `[FICTICIO] imagen conservada: "${st.tarjetas[0].imagen}"`;
+    });
+
+    // CASO 27: Idempotencia y compatibilidad con respaldo JSON viejo sin campo imagen
+    testCase('27. [CIFRAS FICTICIAS] Migración caras: idempotente y respaldo viejo sin imagen', (assert) => {
+      const rawOld = {
+        config: { migracionPagoAuto: true },
+        tarjetas: [
+          { id: 'old1', nombre: 'RappiCard', fechaLimite: '2026-12-27', saldoActual: 750, pagado: false }
+        ]
+      };
+      const pass1 = normalizeState(rawOld);
+      const after1 = pass1.tarjetas[0].imagen;
+      assert(after1 === 'img/rappi.jpg', `Primera pasada esperada img/rappi.jpg, dio "${after1}"`);
+      // Si el usuario quita la imagen manualmente después de migrar, una segunda pasada no la revive
+      pass1.tarjetas[0].imagen = '';
+      migrarCarasTarjetas(pass1);
+      const pass2 = normalizeState(pass1);
+      assert(pass2.tarjetas[0].imagen === '', `No debe revivir imagen quitada, dio "${pass2.tarjetas[0].imagen}"`);
+      return `[FICTICIO] pasada1="${after1}", pasada2 (idempotente) respeta vacío`;
     });
 
     return results;
